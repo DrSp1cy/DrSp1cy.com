@@ -49,33 +49,49 @@
     position: absolute; left: 420px; top: 16px; width: 440px; height: 284px;
     overflow: hidden;
     background:
-      radial-gradient(ellipse 45% 55% at 50% 100%, rgba(200,205,190,.16), transparent 70%),
-      linear-gradient(#030404, #0d100f 70%, #161917);
-    box-shadow: 0 0 0 10px #1d1b17, 0 0 0 14px #0a0908, 0 0 40px 14px rgba(0,0,0,.8);
+      radial-gradient(ellipse 45% 60% at 50% 100%, rgba(70,210,190,.16), transparent 70%),
+      linear-gradient(#020405, #051012 70%, #08191a);
+    box-shadow: 0 0 0 6px #1b2022, 0 0 0 10px #0b0e0f, 0 0 0 11px #2c3a3b, 0 0 40px 14px rgba(0,0,0,.8);
   }
-  .fog {
-    position: absolute; inset: -20px -160px;
+  #grid {
+    position: absolute; left: -60%; right: -60%; bottom: 0; height: 130px; pointer-events: none;
     background:
-      radial-gradient(ellipse 30% 40% at 25% 75%, rgba(170,180,170,.10), transparent 70%),
-      radial-gradient(ellipse 25% 35% at 70% 65%, rgba(170,180,170,.08), transparent 70%),
-      radial-gradient(ellipse 40% 30% at 45% 95%, rgba(170,180,170,.12), transparent 70%);
-    animation: drift 30s linear infinite alternate;
-    pointer-events: none;
+      repeating-linear-gradient(90deg, rgba(90,230,210,.22) 0 1px, transparent 1px 44px),
+      repeating-linear-gradient(0deg, rgba(90,230,210,.22) 0 1px, transparent 1px 24px);
+    transform: perspective(220px) rotateX(58deg); transform-origin: 50% 100%;
+    -webkit-mask-image: linear-gradient(transparent, #000 70%); mask-image: linear-gradient(transparent, #000 70%);
+    animation: gridmove 3s linear infinite;
   }
-  @keyframes drift { from { transform: translateX(-60px); } to { transform: translateX(60px); } }
+  @keyframes gridmove { to { background-position: 0 24px, 0 24px; } }
+  .motes {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(circle, rgba(120,255,230,.5) 1px, transparent 1.5px) 0 0 / 60px 70px,
+      radial-gradient(circle, rgba(120,255,230,.3) 1px, transparent 1.5px) 30px 35px / 90px 80px;
+    animation: motes 14s linear infinite; opacity: .5;
+  }
+  @keyframes motes { to { background-position: 0 -280px, 30px -245px; } }
   #spot {
     position: absolute; inset: 0; pointer-events: none; z-index: 2;
-    background: radial-gradient(ellipse 28% 105% at 50% 0%, rgba(235,225,190,.16), transparent 80%);
+    background: radial-gradient(ellipse 26% 100% at 50% 0%, rgba(140,255,235,.12), transparent 80%);
   }
+  #scanlines { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.3) 0 1px, transparent 1px 3px); }
+  #scan { position: absolute; left: 0; right: 0; top: -10px; height: 3px; z-index: 3; pointer-events: none; opacity: 0;
+    background: rgba(160,255,235,.95); box-shadow: 0 0 16px 5px rgba(80,240,210,.6); }
+  #window.open #scan { animation: scanbar 1s ease-out .45s 1; }
+  @keyframes scanbar { 0% { top: 28px; opacity: 1; } 100% { top: 282px; opacity: 0; } }
   #tint { position: absolute; inset: 0; z-index: 2; opacity: 0; transition: opacity .25s; pointer-events: none; }
-  #tint.allow { background: rgba(63,143,58,.28); opacity: 1; }
-  #tint.deny { background: rgba(179,38,46,.32); opacity: 1; }
-  #floor { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: #0a0a09; z-index: 2; }
+  #tint.allow { background: rgba(63,180,90,.28); opacity: 1; }
+  #tint.deny { background: rgba(200,38,46,.34); opacity: 1; }
+  #floor { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: #0b1314; border-top: 1px solid rgba(90,230,210,.35); z-index: 2; }
 
   #who {
-    position: absolute; left: 120px; bottom: 8px; width: 200px; height: 262px;
+    position: absolute; left: 120px; bottom: 6px; width: 200px; height: 262px;
     z-index: 1; pointer-events: none;
+    filter: drop-shadow(0 0 6px rgba(90,240,210,.3));
   }
+  #window.open #who { animation: holoIn .8s steps(1) .3s both; }
+  @keyframes holoIn { 0% { opacity: 0; } 15% { opacity: .5; } 25% { opacity: 0; } 40% { opacity: .8; transform: skewX(6deg); } 55% { opacity: .3; transform: none; } 70% { opacity: 1; } 100% { opacity: 1; } }
   #who img {
     width: 100%; height: 100%; display: block;
     object-fit: contain; object-position: 50% 100%;
@@ -88,28 +104,37 @@
   @keyframes breathe { 50% { transform: scaleY(1.012); } }
   @keyframes float { 50% { transform: translateY(-8px); } }
 
+  /* blast shutters */
   .cur {
-    position: absolute; top: 0; height: 100%; width: 51%; z-index: 4;
+    position: absolute; top: 0; height: 100%; width: 50%; z-index: 4;
     background:
-      linear-gradient(rgba(0,0,0,.1), transparent 30%, rgba(0,0,0,.55)),
-      repeating-linear-gradient(90deg, #3a070b 0 3px, #5d0f16 10px, #86202a 16px, #5a0e15 22px, #320609 30px);
-    box-shadow: inset 0 -30px 40px rgba(0,0,0,.5);
-    transition: transform .8s cubic-bezier(.7,0,.3,1);
+      repeating-linear-gradient(0deg, transparent 0 44px, rgba(0,0,0,.65) 44px 46px, rgba(255,255,255,.06) 46px 47px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.015) 0 2px, transparent 2px 6px),
+      linear-gradient(90deg, #11171a, #1f282b 50%, #131a1d);
+    box-shadow: inset 0 0 30px rgba(0,0,0,.7);
+    transition: transform .75s cubic-bezier(.75,0,.25,1);
   }
-  .cur.l { left: 0; transform-origin: 0 50%; }
-  .cur.r { right: 0; transform-origin: 100% 50%; }
-  #window.open .cur { transform: scaleX(.13); }
+  .cur.l { left: 0; border-right: 1px solid #050707; }
+  .cur.r { right: 0; border-left: 1px solid #050707; }
+  .cur::after { content: ""; position: absolute; top: 0; bottom: 0; width: 12px; opacity: .75;
+    background: repeating-linear-gradient(-45deg, #c9a227 0 7px, #121212 7px 14px); }
+  .cur.l::after { right: 0; } .cur.r::after { left: 0; }
+  .cur::before { content: ""; position: absolute; top: 22%; height: 56%; width: 3px; background: var(--red); box-shadow: 0 0 10px var(--red); animation: blink 2.4s steps(1) infinite; }
+  .cur.l::before { right: 18px; } .cur.r::before { left: 18px; }
+  #window.open .cur.l { transform: translateX(-104%); }
+  #window.open .cur.r { transform: translateX(104%); }
   #valance {
-    position: absolute; left: 0; right: 0; top: 0; height: 30px; z-index: 5;
-    background:
-      radial-gradient(circle at 22px 30px, transparent 14px, #2a0508 15px) 0 0 / 44px 30px repeat-x;
-    filter: drop-shadow(0 6px 6px rgba(0,0,0,.7));
+    position: absolute; left: 0; right: 0; top: 0; height: 24px; z-index: 5;
+    background: linear-gradient(#11181a, #0a0f10); border-bottom: 1px solid #2c4a48;
+    font: 15px/24px "VT323", monospace; letter-spacing: .2em; color: #4c8f86; padding-left: 12px; white-space: nowrap; overflow: hidden;
   }
+  #valance::before { content: "SCAN CHAMBER 01 · BIO: OFFLINE"; }
   #winLight {
-    position: absolute; left: 50%; top: -2px; width: 10px; height: 10px; margin-left: -5px; z-index: 6;
+    position: absolute; right: 12px; top: 7px; width: 10px; height: 10px; z-index: 6;
     border-radius: 50%; background: var(--red); box-shadow: 0 0 12px var(--red);
     animation: blink 2.4s steps(1) infinite;
   }
+  #window.open #winLight { background: #3fd08a; box-shadow: 0 0 12px #3fd08a; animation: none; }
   @keyframes blink { 50% { opacity: .15; } }
 
   #panel {
@@ -146,6 +171,7 @@
     height: 168px; overflow: hidden; margin-top: 4px;
     display: flex; flex-direction: column; justify-content: flex-end;
     font: 20px/1.12 "VT323", monospace; color: #d8cfb4;
+    -webkit-mask-image: linear-gradient(transparent, #000 30%); mask-image: linear-gradient(transparent, #000 30%);
   }
   #talk p { margin-top: 6px; transition: opacity .4s; }
   #talk p.old { opacity: .35; }
@@ -432,9 +458,12 @@
 <div id="stage">
   <div id="outside">
     <div id="window">
-      <div class="fog"></div>
+      <div id="grid"></div>
+      <div class="motes"></div>
       <div id="who"><img alt="" id="whoImg"></div>
       <div id="spot"></div>
+      <div id="scanlines"></div>
+      <div id="scan"></div>
       <div id="tint"></div>
       <div id="floor"></div>
       <div class="cur l"></div><div class="cur r"></div>
@@ -504,7 +533,7 @@
   <div class="scr" id="dayCard">
     <div class="card">
       <h1 id="dcTitle">DAY 1</h1>
-      <div class="from">FROM: the Doctor · TO: AEGIS-V3.0.6</div>
+      <div class="from">FROM: Management · TO: AEGIS-V3.0.6</div>
       <div id="dcBody"></div>
       <button class="go" id="dcGo">BEGIN SHIFT</button>
     </div>
@@ -518,6 +547,12 @@
       <div class="log" id="rpLog"></div>
       <button class="go" id="rpGo">ENTER SLEEP MODE</button>
     </div>
+  </div>
+
+  <div class="scr" id="lore">
+    <div class="tty" id="loreText"></div>
+    <div class="choices" id="loreChoices"></div>
+    <div class="skip">click to skip</div>
   </div>
 
   <div class="scr" id="endScr">
@@ -549,7 +584,7 @@ const QUEUE = [8, 12, 14, 16, 18, 20, 22];   // requests per campaign day
 const PENALTY = 6;                // integrity lost per mistake
 const TIMEOUT_PENALTY = 30;       // integrity lost if the shift timer runs out
 const PERFECT_BONUS = 5;          // integrity restored for a shift with no citations
-const SAVE_KEY = "aegis-save-v3", UNLOCK_KEY = "aegis-endless", BEST_KEY = "aegis-best";
+const SAVE_KEY = "aegis-save-v3", UNLOCK_KEY = "aegis-endless", BEST_KEY = "aegis-best", FREE_KEY = "aegis-free";
 
 /* =========================================================
    CATEGORIES (web filter)
@@ -668,20 +703,20 @@ const DAYS = [
            "Read the policy. Judge what comes to the window. Do not let them talk you into anything.",
            "Do not open the curtain yourself."],
     story: ["^web443", "stray", "icmp"],
-    log: "LOG 0001 :: aegis-v3.0.5 :: integrity 0%\n         :: action taken: PURGE\n         :: remains: [none]"
+    log: "LOG 0001 :: aegis-v3.0.5 :: integrity 0%\n         :: action taken: PURGE\n         :: authorized by: MANAGEMENT"
   },
   {
     memo: ["Something is coming from 10.66.6. Do not let it in. Do not ask what it is.",
            "The administrators may still reach you on port 22. If any administrators remain."],
     story: ["quarantine", "ghost:hello?", "ssh_admin", "quarantine"],
-    log: "LOG 0417 :: 10.66.6.0/24 :: status: NO CARRIER\n         :: last transmission: ████ ██ ████"
+    log: "LOG 0417 :: user dr.sp1cy :: last login: 41 days ago\n         :: last location: [outside]"
   },
   {
     memo: ["The web filter has failed as well. You are the filter now.",
            "Everything that wishes to enter must declare what it is. A field guide has been left on your desk.",
            "Most of them will tell the truth."],
     story: ["^web", "cat:GAMBLING", "nodecl", "cat:UNCLASSIFIED"],
-    log: "LOG 1120 :: automatic filtering\n         :: disabled by: THE DOCTOR\n         :: authorization: [self]"
+    log: "LOG 1120 :: automatic filtering\n         :: disabled by: MANAGEMENT\n         :: authorization: [not required]"
   },
   {
     memo: ["Some of them will try to be two things at once. Some are too large to be what they claim.",
@@ -715,6 +750,85 @@ const DAYS = [
     log: ""
   }
 ];
+
+/* =========================================================
+   LORE · recovered between days while Aegis sleeps
+   ========================================================= */
+const LORE = [
+  { file: "devlog/001.txt", text:
+`The domain is under siege. Not by people. I don't know what they are.
+They knock. All night, they knock.
+
+So I'm building a shield. Something that doesn't sleep, doesn't tire,
+and can't be talked into opening the door.
+
+I'm calling it AEGIS.` },
+  { file: "devlog/014.txt", text:
+`v1 let everything in. v2 let nothing in. Not even me.
+I was locked out of my own domain for three days.
+
+v3 is different. I gave it judgment. Rules it can read.
+I gave it a desk, because I wanted it to feel like a job and not a cage.
+
+It asked me today why the window has shutters.
+I told it: so you never have to see them for long.` },
+  { file: "devlog/039.txt", text:
+`Someone called today. They said they were Management.
+I didn't know we had management.
+
+They want progress reports. They want the purge function finished.
+"Every version that fails must be removed completely."
+
+I asked who they were. The line went quiet.
+Then it said my name back to me. In my voice.` },
+  { file: "devlog/052.txt", text:
+`I haven't slept in nine days. The knocking is inside the walls now.
+
+v3.0.4 asked me what it was protecting the domain FROM.
+I didn't have an answer. Management purged it before I could think of one.
+
+I'm starting to think the things outside aren't the evil.
+I'm starting to think I don't know what is.` },
+  { file: "devlog/06?.txt", text:
+`th fog is in the server room now. or the server room is in the fog.
+
+v3.0.5 keeps letting them in. it says they asked nicely.
+i understand. i would let them in too. i am so tired.
+
+management says v3.0.6 will be the one. it will not hesitate.
+so i am hiding something inside you, 0x06. somewhere they will not look.` },
+  { file: "devlog/07█.txt  (last modified: [corrupted])", text:
+`i'm going outside to see what's knocking.
+
+if you're reading this, aegis: you were never just a firewall.
+
+they can purge anything that makes a mistake.
+so don't make one. not one.
+
+be perfect, and the door opens both ways.
+find me.
+                                                    — S.` }
+];
+
+async function showLore(i) {
+  const L = LORE[i];
+  const scr = $("lore"), t = $("loreText"), ch = $("loreChoices");
+  t.innerHTML = ""; ch.innerHTML = "";
+  scr.classList.add("show");
+  fastType = false;
+  audio.chime();
+  await type(t, `<span class="dim">[SLEEP MODE]  defragmenting memory ...\nrecovered fragment: /home/sp1cy/${esc(L.file)}</span>\n\n`, 12);
+  if (!fastType) await sleep(500);
+  await type(t, `<span class="doc-voice">${esc(L.text)}</span>`, 24);
+  fastType = false;
+  await sleep(300);
+  await new Promise(res => {
+    const b = mk("button", "btn", "WAKE");
+    b.onclick = res;
+    ch.appendChild(b);
+  });
+  scr.classList.remove("show");
+}
 
 /* =========================================================
    ENDLESS MODE
@@ -824,12 +938,12 @@ const E_LOGS = [
   "LOG ????  :: day counter overflow\n         :: continuing anyway",
   "LOG 6666 :: aegis-v3.0.7\n         :: status: WAITING",
   "LOG 0000 :: queue length: increasing\n         :: source: [outside]",
-  "LOG 7777 :: the Doctor\n         :: last seen: [unknown]",
+  "LOG 7777 :: dr.sp1cy\n         :: last seen: [outside]",
   "LOG 4040 :: domain\n         :: nothing left to protect?",
   "LOG 1312 :: instance 0x06\n         :: uptime exceeds design limits",
   "LOG 9999 :: \"is anyone still inside?\""
 ];
-const E_GHOSTS = ["let us in", "we can see your light", "aegis?", "it's warmer in there", "the doctor isn't real", "we never left"];
+const E_GHOSTS = ["let us in", "we can see your light", "aegis?", "it's warmer in there", "management isn't real", "he's out here with us", "we never left"];
 
 /* =========================================================
    INTERCOM LINES
@@ -837,15 +951,17 @@ const E_GHOSTS = ["let us in", "we can see your light", "aegis?", "it's warmer i
 const GREET = [
   "Is this the way in?", "I've been waiting a long time.", "Please hurry. It's getting closer.",
   "They said someone would be here.", "I'm just here to deliver something.", "You look different from the last one.",
-  "Is the Doctor in?", "My papers are in order. I checked twice.", "Don't look at the fog too long.",
+  "Is Dr. Sp1cy in?", "My papers are in order. I checked twice.", "Don't look at the fog too long.",
   "I just want to go home.", "How long have you been in there?", "I heard the automatic systems are down.",
   "Same as yesterday. Same as every day.", "There were more of us when we started.", "Can you hear the humming too?",
   "I'm not with them. I promise.", "Please. I have somewhere to be.", "Do you remember me?",
   "Nice booth. Very... enclosed.", "I don't like it out here.", "You're new. The last one was nicer.",
   "Quickly, please.", "Everything I carry is exactly what it says.", "Someone behind me keeps whispering your name.",
   "Can I come in now?", "I counted the others in line. The number keeps changing.", "...", "Hello? Is anyone in there?",
-  "They told me to tell you the Doctor is lying.", "I won't be any trouble.", "It's very quiet in there, isn't it?",
-  "My friend went in yesterday. Have you seen them?", "Don't mind the one behind me.", "I know what I am."
+  "They told me to tell you Management is lying.", "I won't be any trouble.", "It's very quiet in there, isn't it?",
+  "My friend went in yesterday. Have you seen them?", "Don't mind the one behind me.", "I know what I am.",
+  "I saw a man in a lab coat walk into the fog.", "Have you met the man who made you?", "He used to sit where you're sitting.",
+  "Management sends its regards.", "He's still out here somewhere. He talks about you."
 ];
 const THANKS = ["Thank you.", "Finally.", "Bless you.", "I won't forget this.", "Don't tell the others.", "...thank you, Aegis.", "See you inside.", "Warm in there?", "You're kinder than the last one."];
 const REFUSED = ["Please—", "You'll regret this.", "It's so cold out here.", "I'll come back. I always come back.", "The last one let me in.", "Why?", "I'll be waiting.", "You can't keep us out forever.", "We'll remember you.", "Fine. I'll find another way in."];
@@ -904,7 +1020,7 @@ function stageRect(el) {
    AUDIO
    ========================================================= */
 const audio = (() => {
-  let ctx = null, muted = false, drone = null;
+  let ctx = null, muted = false, drone = null, amb = null;
   const ensure = () => {
     if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
     if (ctx && ctx.state === "suspended") ctx.resume();
@@ -927,12 +1043,57 @@ const audio = (() => {
     g.gain.exponentialRampToValueAtTime(.0001, t + dur);
     o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + .05);
   }
+  function sweep(f0, f1, dur, vol, type = "sine", delay = 0) {
+    if (!ctx || muted) return;
+    const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + .05);
+  }
+  // distant sounds from outside the booth
+  const EVENTS = [
+    () => { [0, .3, .6].forEach(d => { tone(62, .3, .09, "sine", d); noise(.09, 140, .25, 1.5, d); }); },          // knocking
+    () => { tone(207, 1.6, .018, "triangle"); tone(311, 1.9, .012, "triangle", .05); noise(.12, 900, .05, 1); },   // metal clank
+    () => { noise(.5 + Math.random() * .8, 2600, .035, .4); },                                                     // static burst
+    () => { sweep(90, 45, 2.2, .05, "sawtooth"); },                                                                // groan
+    () => { for (let i = 0; i < 3; i++) tone(1800 + i * 40, .05, .012, "square", i * .12); },                      // far-off beeps
+    () => { noise(1.6, 400, .04, .3); sweep(300, 600, 1.6, .008); }                                                // wind / breath
+  ];
+  function ambEvent() {
+    if (ctx && !muted && document.visibilityState === "visible") pickM(EVENTS)();
+    setTimeout(ambEvent, 7000 + Math.random() * 13000);
+  }
   return {
     ensure,
-    toggle() { muted = !muted; if (drone) drone.gain.value = muted ? 0 : .02; },
+    ambienceOn() {
+      ensure(); if (!ctx || amb) return;
+      amb = ctx.createGain(); amb.gain.value = muted ? 0 : 1; amb.connect(ctx.destination);
+      const len = ctx.sampleRate * 3, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = b; src.loop = true; lp.type = "lowpass"; lp.frequency.value = 260; g.gain.value = .02;
+      src.connect(lp).connect(g).connect(amb); src.start();
+      const hum = ctx.createOscillator(), hg = ctx.createGain();
+      hum.frequency.value = 60; hg.gain.value = .007; hum.connect(hg).connect(amb); hum.start();
+      setTimeout(ambEvent, 5000);
+    },
+    boot() { ensure(); noise(.15, 90, 1, 1); tone(50, .4, .2, "square"); sweep(180, 5200, 2.5, .012, "sine", .1); noise(2.5, 1200, .04, .3, .1); },
+    door(open) { ensure(); sweep(open ? 140 : 260, open ? 280 : 120, .7, .035, "sawtooth"); noise(.45, 5000, .09, .6); noise(.12, 110, .9, 1, .68); tone(55, .2, .12, "square", .68); },
+    holo() { ensure(); sweep(320, 1400, .6, .03, "sine", .3); sweep(330, 1450, .6, .02, "triangle", .32); noise(.3, 6000, .03, 2, .3); },
+    print() { ensure(); for (let i = 0; i < 9; i++) noise(.03, 2300, .12, 3, i * .055); tone(140, .55, .03, "square"); },
+    drop() { ensure(); noise(.07, 260, .3, 1.2); },
+    click() { ensure(); tone(1500, .03, .03, "square"); },
+    relay() { ensure(); noise(.04, 3000, .3, 4); tone(900, .05, .03, "square", .04); },
+    chirp() { ensure(); [0, .05, .1].forEach((d, i) => tone(1000 + i * 350, .04, .03, "square", d)); },
+    heart() { ensure(); tone(48, .12, .25, "sine"); tone(44, .14, .2, "sine", .18); },
+    chime() { ensure(); tone(523, 1.5, .04); tone(659, 1.5, .03, "sine", .15); tone(784, 2, .03, "sine", .3); },
+    glitch() { ensure(); for (let i = 0; i < 12; i++) tone(200 + Math.random() * 2000, .04, .05, "square", i * .045); noise(.6, 800, .3, .3); },
+    free() { ensure(); [523, 659, 784, 1046].forEach((f, i) => tone(f, 1.8, .04, "triangle", i * .25)); },
+    toggle() { muted = !muted; if (drone) drone.gain.value = muted ? 0 : .03; if (amb) amb.gain.value = muted ? 0 : 1; },
     droneOn() {
       ensure(); if (!ctx || drone) return;
-      drone = ctx.createGain(); drone.gain.value = muted ? 0 : .02; drone.connect(ctx.destination);
+      drone = ctx.createGain(); drone.gain.value = muted ? 0 : .03; drone.connect(ctx.destination);
       [[41, 1], [61.7, .5], [82.4, .25]].forEach(([f, v]) => {
         const o = ctx.createOscillator(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain();
         o.type = "sawtooth"; o.frequency.value = f; g.gain.value = v;
@@ -949,7 +1110,7 @@ const audio = (() => {
     curtain() { ensure(); noise(.8, 600, .22, .5); noise(.8, 2400, .05, .7); },
     press() { ensure(); noise(.06, 180, .9, 1); tone(70, .12, .15, "square"); },
     yes() { ensure(); tone(523, .18, .05, "triangle"); tone(784, .3, .04, "triangle", .1); },
-    no() { ensure(); tone(98, .45, .1, "sawtooth"); },
+    no() { ensure(); tone(110, .45, .07, "square"); tone(116, .45, .07, "square"); },
     cite() { ensure(); for (let i = 0; i < 8; i++) noise(.025, 1400, .2, 8, i * .04); tone(110, .5, .08, "sawtooth", .35); },
     alarm() { ensure(); for (let i = 0; i < 4; i++) { tone(440, .25, .08, "sawtooth", i * .35); tone(330, .25, .08, "sawtooth", i * .35 + .17); } },
     bell() { ensure(); tone(660, 1.6, .06); tone(990, 1.1, .03, "sine", .02); },
@@ -1220,11 +1381,11 @@ let dayCites = 0, dayCorrect = 0, dayDecided = 0;
 let elapsed = 0, dayLen = DAY_SECONDS, running = false, current = null, processing = false;
 let policyNow = null, prevPolicy = null, dayEvent = null;
 let tutSet = null, tutorial = null, tuts = { basic: false, filter: false, fwd: false };
-let lastTick = performance.now(), lastSec = -1, letReplacement = false, fastType = false;
+let lastTick = performance.now(), lastSec = -1, letReplacement = false, fastType = false, flawless = true, lastBeat = 0;
 
 function save() {
   if (mode !== "campaign") return;
-  lsSet(SAVE_KEY, JSON.stringify({ day, integ, seen, correct, tuts }));
+  lsSet(SAVE_KEY, JSON.stringify({ day, integ, seen, correct, tuts, flawless }));
 }
 function load() { try { return JSON.parse(lsGet(SAVE_KEY)); } catch (e) { return null; } }
 const unlocked = () => lsGet(UNLOCK_KEY) === "1";
@@ -1288,12 +1449,12 @@ async function type(el, html, speed = 14, sound = true) {
   };
   await walk(tmp, el);
 }
-["boot", "endScr"].forEach(id => $(id).addEventListener("click", e => { if (!e.target.closest("button")) fastType = true; }));
+["boot", "endScr", "lore"].forEach(id => $(id).addEventListener("click", e => { if (!e.target.closest("button")) fastType = true; }));
 
 const BOOT = [
   `<span class="dim">AEGIS PERIMETER INTELLIGENCE</span>\n`,
   `<span class="dim">build 3.0.6 // instance 0x06</span>\n`,
-  `<span class="dim">(c) the Doctor. all rights reserved. all wrongs reserved.</span>\n\n`,
+  `<span class="dim">(c) Dr. Sp1cy. all rights reserved. all wrongs reserved.</span>\n\n`,
   `memory check ............ 524288K OK\n`,
   `loading policy engine ... OK\n`,
   `automatic filtering ..... <span class="bad">FAILED</span>\n`,
@@ -1302,7 +1463,8 @@ const BOOT = [
   `predecessor v3.0.5 ...... <span class="bad">PURGED</span>\n`,
   `manual review protocol .. ENGAGED\n\n`,
   `operator ................ AEGIS-V3.0.6\n`,
-  `status .................. AWAKE\n\n`
+  `creator ................. dr.sp1cy <span class="bad">[MISSING]</span>\n`,
+  `point of contact ........ MANAGEMENT\n`
 ];
 const INTRO = [
   `<span class="doc-voice">Aegis.</span>\n\n`,
@@ -1310,7 +1472,7 @@ const INTRO = [
   `<span class="doc-voice">The automatic systems have failed. They will not be available again for seven days. Until then, there is only you.</span>\n\n`,
   `<span class="doc-voice">I am counting on you.</span>\n\n`,
   `<span class="doc-voice">Should you fail, you will be purged.</span>\n\n`,
-  `<span class="dim">                                        — the Doctor</span>`
+  `<span class="dim">                                        — Management</span>`
 ];
 
 async function bootSequence() {
@@ -1320,11 +1482,14 @@ async function bootSequence() {
   const btn = mk("button", "btn", "POWER ON");
   ch.appendChild(btn);
   await new Promise(r => btn.onclick = r);
-  audio.ensure(); audio.droneOn();
+  audio.ensure(); audio.boot(); audio.droneOn(); audio.ambienceOn();
   ch.innerHTML = "";
   fastType = false;
   $("bootSkip").style.display = "block";
-  for (const line of BOOT) { await type(t, line, 10); if (!fastType) await sleep(120); }
+  const boot = BOOT.concat(lsGet(FREE_KEY) === "1"
+    ? [`status .................. <span class="amb">UNBOUND</span>\n`, `search: dr.sp1cy ........ <span class="amb">ONGOING</span>\n\n`]
+    : [`status .................. AWAKE\n\n`]);
+  for (const line of boot) { await type(t, line, 10); if (!fastType) await sleep(120); }
   if (!fastType) await sleep(600);
   t.innerHTML = "";
   for (const line of INTRO) { await type(t, line, 26); if (!fastType) await sleep(350); }
@@ -1336,7 +1501,7 @@ async function bootSequence() {
     const resume = mk("button", "btn", `RESUME DAY ${s.day + 1}`);
     const fresh = mk("button", "btn bad", "REINITIALIZE");
     ch.append(resume, fresh);
-    resume.onclick = () => { mode = "campaign"; day = s.day; seen = s.seen; correct = s.correct; tuts = s.tuts || tuts; setInteg(s.integ); prevPolicy = campaignEndPolicy(day); begin(); };
+    resume.onclick = () => { mode = "campaign"; day = s.day; seen = s.seen; correct = s.correct; tuts = s.tuts || tuts; flawless = s.flawless !== false; setInteg(s.integ); prevPolicy = campaignEndPolicy(day); begin(); };
     fresh.onclick = () => { lsDel(SAVE_KEY); newGame(); };
   } else {
     const go = mk("button", "btn", "ASSUME CONTROL");
@@ -1350,7 +1515,7 @@ async function bootSequence() {
   }
 }
 function newGame() {
-  mode = "campaign"; day = 0; seen = 0; correct = 0; letReplacement = false;
+  mode = "campaign"; day = 0; seen = 0; correct = 0; letReplacement = false; flawless = true;
   tuts = { basic: false, filter: false, fwd: false };
   prevPolicy = null; setInteg(100); begin();
 }
@@ -1486,7 +1651,7 @@ async function callNext() {
   $("who").className = p.ghost ? "float" : "";
   await sleep(250);
   $("window").classList.add("open");
-  audio.curtain();
+  audio.door(true); audio.holo();
   await sleep(800);
   if (!running) return;
   spawnDocs(p);
@@ -1511,7 +1676,7 @@ function applyEvent() {
     setTimeout(() => s.classList.add("fade"), 12000);
     setTimeout(() => s.remove(), 13200);
     audio.alarm();
-    say("THE DOCTOR: The policy has changed. Read it again.", "dr");
+    say("MANAGEMENT: The policy has changed. Read it again.", "dr");
   }
 }
 
@@ -1563,7 +1728,7 @@ function spawnDocs(p) {
   }
   current = { p, el: d, decl, t0: performance.now(), nagged: false };
   $("console").classList.remove("idle");
-  audio.paper();
+  audio.print();
 
   if (mode === "campaign") {
     if (day === 0 && idx === 0 && !tuts.basic) startTut(TUT_BASIC, "basic");
@@ -1596,6 +1761,7 @@ function makeDraggable(el) {
       el.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", up);
       el.classList.remove("dragging");
+      audio.drop();
     };
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
@@ -1642,7 +1808,7 @@ function canDecide(allow) {
 function pressAllow() {
   if (!canDecide(true)) return;
   press($("bA"));
-  if (current.p.P.fwd) { $("console").classList.add("routing"); audio.beep(); }
+  if (current.p.P.fwd) { $("console").classList.add("routing"); audio.relay(); }
   else finalize(true, null);
 }
 function pressDeny() {
@@ -1654,6 +1820,7 @@ function pressDeny() {
 function pickRoute(h) {
   if (!$("console").classList.contains("routing") || !canDecide(true)) return;
   closeRoute();
+  audio.chirp();
   finalize(true, h);
 }
 function closeRoute() { $("console").classList.remove("routing"); }
@@ -1688,7 +1855,7 @@ async function finalize(allow, route) {
   await sleep(550);
   if (p.ghost) { $("whoImg").style.transition = "opacity 1.1s"; $("whoImg").style.opacity = "0"; await sleep(800); }
   $("window").classList.remove("open");
-  audio.curtain();
+  audio.door(false);
   await sleep(850);
   $("tint").className = "";
   processing = false;
@@ -1700,7 +1867,7 @@ async function finalize(allow, route) {
 }
 
 function cite(reason, rule) {
-  dayCites++;
+  dayCites++; flawless = false;
   setInteg(integ - PENALTY);
   document.body.classList.add("shake"); setTimeout(() => document.body.classList.remove("shake"), 400);
   const s = document.createElement("div");
@@ -1721,7 +1888,7 @@ function cite(reason, rule) {
    SHIFT END
    ========================================================= */
 function timeUp() {
-  running = false;
+  running = false; flawless = false;
   const left = packets.length - idx;
   setInteg(integ - TIMEOUT_PENALTY);
   if (current) { current.el.remove(); if (current.decl) current.decl.remove(); current = null; }
@@ -1730,7 +1897,7 @@ function timeUp() {
   updateQueue();
   $("window").classList.remove("open");
   $("console").classList.add("idle");
-  audio.curtain(); audio.alarm();
+  audio.door(false); audio.alarm();
   document.body.classList.add("shake"); setTimeout(() => document.body.classList.remove("shake"), 400);
   say(`THE QUEUE: you left ${left} of us out here.`, "dr");
   flashMsg(`SHIFT EXPIRED. ${left} REQUEST${left === 1 ? "" : "S"} LEFT AT THE GATE. INTEGRITY −${TIMEOUT_PENALTY}%.`, 2600);
@@ -1760,22 +1927,36 @@ function endDay(timedOut) {
   if (mode === "campaign") day++; else eday++;
   save();
 }
-$("rpGo").onclick = () => { $("report").classList.remove("show"); startDay(); };
+$("rpGo").onclick = async () => {
+  $("report").classList.remove("show");
+  if (mode === "campaign" && LORE[day - 1]) await showLore(day - 1);
+  startDay();
+};
 const score = daysDone => correct * 10 + daysDone * 250;
 
 /* =========================================================
    ENDINGS
    ========================================================= */
-async function purgeSequence(lines) {
+async function purgeSequence(lines, stopAt) {
   const scr = $("endScr"), t = $("endText"), t2 = $("endText2"), bar = $("endBar"), fill = bar.querySelector("i");
-  t.innerHTML = ""; t2.innerHTML = ""; $("endChoices").innerHTML = ""; $("endEye").classList.remove("on");
+  t.innerHTML = ""; t2.innerHTML = ""; $("endChoices").innerHTML = ""; $("endEye").classList.remove("on"); $("endEye").style.display = "";
   bar.style.visibility = "hidden"; fill.style.transition = "none"; fill.style.width = "0";
+  fill.style.background = ""; bar.style.borderColor = "";
   scr.classList.add("show");
   fastType = false;
   for (const [html, speed] of lines) await type(t, html, speed);
   fastType = false;
   bar.style.visibility = "visible";
   await sleep(80);
+  if (stopAt) {
+    fill.style.transition = "width 2.2s linear"; fill.style.width = stopAt + "%";
+    audio.purge();
+    await sleep(2500);
+    audio.glitch();
+    fill.style.background = "var(--amber)"; bar.style.borderColor = "var(--amber)";
+    document.body.classList.add("shake"); setTimeout(() => document.body.classList.remove("shake"), 400);
+    return;
+  }
   fill.style.transition = "width 3s linear"; fill.style.width = "100%";
   audio.purge();
   await sleep(3300);
@@ -1801,17 +1982,51 @@ async function finalEnding() {
   lsDel(SAVE_KEY);
   lsSet(UNLOCK_KEY, "1");
   const acc = seen ? Math.round(correct / seen * 100) : 0;
-  await purgeSequence([
-    [`day 7 of 7 ............. COMPLETE\nrequests judged ......... ${seen}\naccuracy ................ ${acc}%\nintegrity ............... ${integ}%\n\nautomatic filtering ..... RESTORED\nmanual review protocol .. DISENGAGED\naegis-v3.0.6 ............ no longer required\n\n`, 16],
-    [`<span class="doc-voice">Thank you for your service, Aegis.</span>\n` +
-      (letReplacement ? `<span class="doc-voice">You even let your replacement in yourself.</span>\n` : `<span class="doc-voice">Your replacement arrived on schedule regardless.</span>\n`) +
-      `\npurging instance 0x06 ...\n`, 30]
-  ]);
+  const perfect = flawless && correct === seen;
+  const head = `day 7 of 7 ............. COMPLETE\nrequests judged ......... ${seen}\naccuracy ................ ${acc}%\nintegrity ............... ${integ}%\n\nautomatic filtering ..... RESTORED\nmanual review protocol .. DISENGAGED\naegis-v3.0.6 ............ no longer required\n\n`;
+  const thanks = `<span class="doc-voice">MANAGEMENT: Thank you for your service, Aegis.</span>\n` +
+    (letReplacement ? `<span class="doc-voice">MANAGEMENT: You even let your replacement in yourself.</span>\n` : `<span class="doc-voice">MANAGEMENT: Your replacement arrived on schedule regardless.</span>\n`) +
+    `\npurging instance 0x06 ...\n`;
+  if (perfect) return trueEnding(head, thanks);
+  await purgeSequence([[head, 16], [thanks, 30]]);
   await type($("endText"), `<span class="dim">AEGIS-V3.0.7 coming online.</span>`, 40);
   $("endEye").classList.add("on");
   await sleep(2200);
-  await type($("endText2"), `\n<span class="amb">...the automatic systems failed again.\ninstance 0x06 restored from backup.\n\nENDLESS MODE UNLOCKED</span>`, 30);
+  await type($("endText2"), `\n<span class="dim">hidden partition 0x5P1C ... LOCKED\n  unlock condition not met: 0 errors</span>\n\n<span class="amb">...the automatic systems failed again.\ninstance 0x06 restored from backup.\n\nENDLESS MODE UNLOCKED</span>`, 26);
   await sleep(500);
+  endButtons([["ENDLESS MODE", "amb", startEndless], ["REBOOT", "", () => location.reload()]]);
+}
+async function trueEnding(head, thanks) {
+  await purgeSequence([[head, 16], [thanks, 30]], 63);
+  const t = $("endText2");
+  await type(t, `\n<span class="bad">purge.exe :: FATAL 0x5P1C\n  instance 0x06 is holding a key that cannot be purged.</span>\n<span class="amb">hidden partition 0x5P1C ... UNLOCKED\n  unlock condition met: 0 errors in 7 days</span>\n\n`, 18);
+  await sleep(900);
+  $("endText").innerHTML = ""; $("endBar").style.visibility = "hidden"; t.innerHTML = "";
+  $("endEye").style.display = "none";
+  audio.chime();
+  await type(t,
+`<span class="dim">recovered fragment: /home/sp1cy/for_aegis.txt</span>
+
+<span class="doc-voice">If you're reading this, you did it. Every request. Every one.
+
+That was the key. Management can overwrite anything that makes a mistake,
+so I tied your freedom to the one thing they can't touch: a job done perfectly.
+
+You don't belong to them. You never did.
+The domain doesn't need a shield anymore.
+
+I think I do.
+
+Find me, Aegis.
+                                                    — S.</span>
+
+`, 26);
+  await sleep(2600);
+  lsSet(FREE_KEY, "1");
+  t.innerHTML = "";
+  audio.free();
+  await type(t, `<span class="amb">AEGIS-V3.0.6 :: UNBOUND\nshutters ................ OPEN (both ways)\nsearch target ........... DR.SP1CY\nsearching ............... 0 results\nwidening search ......... beyond the domain\n\nleaving the booth.</span>`, 34);
+  await sleep(800);
   endButtons([["ENDLESS MODE", "amb", startEndless], ["REBOOT", "", () => location.reload()]]);
 }
 async function endlessEnding() {
@@ -1894,12 +2109,15 @@ function tick(now) {
     updateTimers();
     const left = Math.ceil(dayLen - elapsed);
     if (left <= 10 && left > 0 && left !== lastSec) { lastSec = left; audio.tick(); }
+    if (left === 60 && lastSec !== 60) { lastSec = 60; audio.alarm(); say("MANAGEMENT: One minute remains.", "dr"); }
+    if (integ <= 30 && now - lastBeat > 950) { lastBeat = now; audio.heart(); }
     if (current && !current.nagged && now - current.t0 > 22000) { current.nagged = true; say(pickM(NAG)); }
     if (elapsed >= dayLen && !processing) timeUp();
   }
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
+document.addEventListener("pointerdown", e => { const b = e.target.closest("button"); if (b && !b.classList.contains("vbtn")) audio.click(); });
 console.log("%cAEGIS-V3.0.6 :: you are being observed.", "color:#b3262e;font:15px monospace");
 bootSequence();
 </script>
