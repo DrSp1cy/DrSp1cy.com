@@ -7,519 +7,809 @@
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,300;1,500&family=Chewy&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><rect width='10' height='10' fill='%23000'/></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><rect width='10' height='10' fill='%23000'/><rect x='2' y='2' width='6' height='6' fill='%23b3262e'/></svg>">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    width: 100%; height: 100%;
-    background: #000;
+  :root {
+    --bg: #12110d;
+    --wall: #1c1a14;
+    --panel: #24211a;
+    --line: #3a352a;
+    --paper: #e8e1cc;
+    --paper2: #ddd4bb;
+    --ink: #2a2620;
+    --green: #3f8f3a;
+    --red: #b3262e;
+    --amber: #d9a441;
+    --term: #9fd48a;
+  }
+  html, body { height: 100%; background: var(--bg); color: #d8d0bb; }
+  body {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
     overflow: hidden;
     user-select: none;
     -webkit-user-select: none;
-    -webkit-tap-highlight-color: transparent;
   }
-  body.began { cursor: none; }
+  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
 
-  #beginWrap {
-    position: fixed; inset: 0;
-    z-index: 10;
-    display: grid; place-items: center;
-    pointer-events: none;
-  }
-  #begin {
-    position: relative;
-    pointer-events: auto;
-    padding: 34px 64px 30px;
-    border: 5px solid #1a1a1a;
-    border-radius: 58% 42% 55% 45% / 48% 60% 40% 52%;
-    background: linear-gradient(135deg, #ff5fd2, #ffd23f 45%, #3fffa2 75%, #4fc3ff);
-    background-size: 300% 300%;
-    box-shadow: 8px 10px 0 #1a1a1a, inset -6px -8px 0 rgba(0,0,0,.12);
-    font-family: "Chewy", "Comic Sans MS", "Comic Sans", cursive;
-    font-size: clamp(42px, 7vw, 84px);
-    letter-spacing: .04em;
-    color: #fff;
-    -webkit-text-stroke: 3px #1a1a1a;
-    paint-order: stroke fill;
-    text-shadow: 4px 4px 0 #1a1a1a;
-    cursor: pointer;
-    animation: wobble 2.4s ease-in-out infinite, blob 5s ease-in-out infinite, rainbow 6s linear infinite;
-    transition: scale .15s ease;
-  }
-  #begin:hover { scale: 1.08; animation-duration: .9s, 2s, 2s; }
-  #begin:active { scale: .9 1.1; }
-  #begin .word { display: inline-block; }
-  #begin .word i {
-    display: inline-block;
-    font-style: normal;
-    animation: hop 1.2s ease-in-out infinite;
-  }
-  #begin .word i:nth-child(2) { animation-delay: .1s; }
-  #begin .word i:nth-child(3) { animation-delay: .2s; }
-  #begin .word i:nth-child(4) { animation-delay: .3s; }
-  #begin .word i:nth-child(5) { animation-delay: .4s; }
-  #begin .eyes {
-    position: absolute; left: 50%; top: -34px;
-    transform: translateX(-50%);
-    display: flex; gap: 6px;
-  }
-  #begin .eye {
-    width: 46px; height: 46px;
-    border-radius: 50%;
-    background: #fff;
-    border: 4px solid #1a1a1a;
-    position: relative;
-  }
-  #begin .eye:nth-child(2) { width: 38px; height: 38px; margin-top: 6px; }
-  #begin .pupil {
-    position: absolute; left: 50%; top: 50%;
-    width: 18px; height: 18px;
-    margin: -9px 0 0 -9px;
-    border-radius: 50%;
-    background: #1a1a1a;
-    transition: transform .08s linear;
-  }
-  #begin.gone {
-    animation: boing .7s cubic-bezier(.5, -0.6, .7, .2) forwards;
-    pointer-events: none;
-  }
-  @keyframes wobble {
-    0%, 100% { rotate: -4deg; }
-    50% { rotate: 4deg; }
-  }
-  @keyframes blob {
-    0%, 100% { border-radius: 58% 42% 55% 45% / 48% 60% 40% 52%; }
-    33% { border-radius: 40% 60% 45% 55% / 60% 42% 58% 40%; }
-    66% { border-radius: 55% 45% 38% 62% / 42% 55% 45% 58%; }
-  }
-  @keyframes rainbow { to { background-position: 300% 300%; } }
-  @keyframes hop {
-    0%, 60%, 100% { transform: translateY(0) rotate(0); }
-    30% { transform: translateY(-10px) rotate(-6deg); }
-  }
-  @keyframes boing {
-    0%   { scale: 1; rotate: 0deg; opacity: 1; }
-    25%  { scale: 1.3 .7; }
-    45%  { scale: .8 1.3; }
-    100% { scale: 0; rotate: 540deg; opacity: 0; }
-  }
-
-  #quote {
-    position: fixed; inset: 0;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 1.6em;
-    padding: 0 8vw;
-    text-align: center;
-    font-family: "Cormorant Garamond", "Garamond", "Georgia", serif;
-    font-style: italic;
-    color: #ece6da;
-    pointer-events: none;
-    transition: opacity 1.2s ease, filter 1.2s ease;
-  }
-  #quote.gone { opacity: 0; filter: blur(6px); }
-  #line {
-    font-weight: 300;
-    font-size: clamp(26px, 4.4vw, 64px);
-    line-height: 1.25;
-    letter-spacing: .01em;
-    text-shadow: 0 0 24px rgba(255,235,200,.18);
-  }
-  #line span {
-    opacity: 0;
-    filter: blur(5px);
-    display: inline-block;
-    transform: translateY(.12em);
-    transition: opacity .7s ease, filter .7s ease, transform .7s ease;
-    white-space: pre;
-  }
-  #line span.on { opacity: 1; filter: blur(0); transform: none; }
-  #line .caret {
-    display: inline-block;
-    width: 1px; height: .9em;
-    margin-left: .08em;
-    vertical-align: -.08em;
-    background: #ece6da;
-    opacity: 0;
-  }
-  #line .caret.blink { animation: caret 1s steps(1) infinite; }
-  @keyframes caret { 0%, 100% { opacity: .7; } 50% { opacity: 0; } }
-  #who {
-    font-weight: 500;
-    font-size: clamp(14px, 1.5vw, 22px);
-    letter-spacing: .32em;
-    text-transform: uppercase;
-    font-style: normal;
-    color: #b9ae9b;
-    opacity: 0;
-    transform: translateY(6px);
-    transition: opacity 2s ease, transform 2s ease;
-  }
-  #who.on { opacity: .85; transform: none; }
-  #who::before, #who::after {
-    content: "";
-    display: inline-block;
-    width: 2.2em; height: 1px;
-    margin: 0 .9em;
-    vertical-align: .3em;
-    background: currentColor;
-    opacity: .5;
-  }
-
-  #stage {
-    position: fixed; inset: 0;
-    display: grid; place-items: center;
-    perspective: 1400px;
-    opacity: 0;
-  }
-  body.revealed #stage { opacity: 1; }
-
-  #spot {
-    position: fixed; inset: 0;
-    background: radial-gradient(ellipse 55% 60% at 50% 48%, rgba(255,245,230,.10), transparent 70%);
-    opacity: 0;
-    transition: opacity 4s ease;
-    pointer-events: none;
-  }
-  body.revealed #spot { opacity: 1; }
-
-  #stage { --u: min(1vh, 0.75vw); }
-  .card {
-    grid-area: 1 / 1;
-    position: relative;
-    height: calc(var(--u) * 82);
-    width: calc(var(--u) * 61.7);
-    opacity: 0;
-    transform-style: preserve-3d;
-    will-change: transform;
-  }
-  .card img {
-    display: block;
-    width: 100%; height: 100%;
-    object-fit: cover;
-    border-radius: 6px;
-    box-shadow: 0 30px 90px rgba(0,0,0,.9), 0 0 60px rgba(255,240,220,.08);
-    animation: develop 3.2s ease-out both paused;
-    -webkit-user-drag: none;
-  }
-  .card.on img { animation-play-state: running; }
-  .card.on { opacity: 1; }
-  @keyframes develop {
-    0%   { filter: brightness(4) contrast(.6) blur(6px); }
-    35%  { filter: brightness(1.6) contrast(.9) blur(1px); }
-    100% { filter: brightness(1) contrast(1) blur(0); }
-  }
-  .sheen {
-    position: absolute; inset: 0;
-    border-radius: 6px;
-    overflow: hidden;
-    pointer-events: none;
-  }
-  .sheen::after {
-    content: "";
-    position: absolute; top: -20%; bottom: -20%;
-    width: 40%;
-    left: -60%;
-    background: linear-gradient(100deg, transparent, rgba(255,255,255,.13), transparent);
-    transform: skewX(-12deg);
-    animation: sheen 9s ease-in-out 3s infinite;
-  }
-  @keyframes sheen { 0% { left: -60%; } 30%, 100% { left: 130%; } }
-
-  #flash {
-    position: fixed; inset: 0;
-    background: #fff;
-    opacity: 0;
-    pointer-events: none;
-  }
-  #flash.go { animation: flash 2.2s cubic-bezier(.1, .7, .3, 1) forwards; }
-  #flash.go2 { animation: flash2 1.6s cubic-bezier(.1, .7, .3, 1) forwards; }
-  @keyframes flash2 {
-    0%   { opacity: 0; }
-    4%   { opacity: .9; }
-    12%  { opacity: .9; }
-    100% { opacity: 0; }
-  }
-  @keyframes flash {
-    0%   { opacity: 0; }
-    3%   { opacity: 1; }
-    14%  { opacity: 1; }
-    100% { opacity: 0; }
-  }
-  body.shake #stage { animation: shake .45s linear; }
-  @keyframes shake {
-    0%, 100% { translate: 0 0; }
-    20% { translate: -10px 6px; }
-    40% { translate: 8px -7px; }
-    60% { translate: -6px -4px; }
-    80% { translate: 4px 5px; }
-  }
-
-  .vignette {
-    position: fixed; inset: 0;
-    pointer-events: none;
-    background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,.75) 100%);
-  }
   .grain {
-    position: fixed; inset: 0;
-    pointer-events: none;
-    opacity: .06;
+    position: fixed; inset: 0; pointer-events: none; z-index: 90; opacity: .07;
     background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   }
+  .vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 89;
+    background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(0,0,0,.7) 100%);
+  }
 
-  @media (prefers-reduced-motion: reduce) {
-    .sheen::after { animation: none; }
-    body.shake #stage { animation: none; }
+  /* ---------- desk layout ---------- */
+  #desk {
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(260px, 340px) 1fr 210px;
+    gap: 18px;
+    padding: 18px;
+    max-width: 1400px;
+    margin: 0 auto;
+    opacity: 0;
+    transition: opacity .8s ease;
+  }
+  body.playing #desk { opacity: 1; }
+
+  /* rulebook */
+  #book {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Special Elite", "Courier New", monospace;
+    border-radius: 3px;
+    padding: 20px 22px;
+    box-shadow: 0 14px 40px rgba(0,0,0,.6), inset 0 0 60px rgba(120,100,60,.25);
+    overflow: auto;
+    rotate: -.6deg;
+    position: relative;
+  }
+  #book::before {
+    content: ""; position: absolute; left: 14px; top: 0; bottom: 0; width: 1px;
+    background: rgba(179,38,46,.35);
+  }
+  #book h2 { font-size: 15px; letter-spacing: .14em; margin-bottom: 4px; }
+  #book .sub { font-size: 12px; opacity: .7; margin-bottom: 14px; }
+  #book .prec {
+    font-size: 12px; line-height: 1.5;
+    border: 1px dashed rgba(42,38,32,.45);
+    padding: 8px 10px; margin-bottom: 14px;
+  }
+  #rules { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  #rules li { font-size: 14px; line-height: 1.45; display: grid; grid-template-columns: 34px 1fr; }
+  #rules li b { font-weight: normal; opacity: .6; }
+  #rules li.new span { background: linear-gradient(transparent 55%, rgba(240,210,60,.6) 55%); }
+  #rules li.glitch { animation: rglitch .9s steps(2) 3; }
+  @keyframes rglitch {
+    0% { filter: blur(0); transform: none; }
+    50% { filter: blur(1.5px); transform: translateX(3px) skewX(-6deg); color: var(--red); }
+    100% { filter: blur(0); transform: none; }
+  }
+  #book .scrawl {
+    margin-top: 22px; font-size: 12px; opacity: .55; rotate: -2deg;
+  }
+
+  /* booth */
+  #booth { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  #bar {
+    display: flex; align-items: center; gap: 18px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 10px 14px;
+    font-family: "VT323", monospace;
+    font-size: 24px;
+    color: var(--term);
+    text-shadow: 0 0 8px rgba(159,212,138,.35);
+  }
+  #bar .lab { color: #7b745f; font-size: 18px; margin-right: 6px; text-shadow: none; }
+  #queue { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; max-width: 50%; }
+  #queue i { width: 10px; height: 14px; background: #3a4a30; border: 1px solid #56704a; }
+  #queue i.done { background: transparent; border-color: #2c3327; }
+  #queue i.now { background: var(--term); box-shadow: 0 0 6px var(--term); }
+  #cites { color: var(--red); text-shadow: 0 0 8px rgba(179,38,46,.4); }
+
+  #slot {
+    flex: 1;
+    position: relative;
+    background: repeating-linear-gradient(0deg, #1a1813 0 2px, #1d1b15 2px 4px);
+    border: 1px solid var(--line);
+    overflow: hidden;
+    display: grid; place-items: center;
+    min-height: 300px;
+  }
+  #slot::before {
+    content: ""; position: absolute; top: 0; left: 18%; right: 18%; height: 10px;
+    background: #0b0a08; border-radius: 0 0 6px 6px; box-shadow: 0 2px 6px rgba(0,0,0,.8);
+    z-index: 3;
+  }
+  .card {
+    position: relative;
+    width: min(620px, 92%);
+    background: var(--paper);
+    color: var(--ink);
+    padding: 18px 22px 20px;
+    box-shadow: 0 18px 40px rgba(0,0,0,.65);
+    font-size: 13px;
+    animation: printIn .6s cubic-bezier(.2,.8,.3,1) both;
+    background-image: linear-gradient(rgba(255,255,255,.18), transparent 30%);
+  }
+  .card.out-allow { animation: outRight .5s cubic-bezier(.6,0,.8,.4) forwards; }
+  .card.out-deny { animation: outDown .5s cubic-bezier(.6,0,.8,.4) forwards; }
+  @keyframes printIn { from { transform: translateY(-110%); } to { transform: none; } }
+  @keyframes outRight { to { transform: translateX(130%) rotate(6deg); opacity: .6; } }
+  @keyframes outDown { to { transform: translateY(130%) rotate(-5deg); opacity: .6; } }
+  .card .hd {
+    display: flex; justify-content: space-between; align-items: baseline;
+    border-bottom: 2px solid var(--ink); padding-bottom: 6px; margin-bottom: 10px;
+    font-weight: 600; letter-spacing: .06em;
+  }
+  .card .hd small { font-weight: 400; opacity: .7; }
+  .fields { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 5px 12px; margin-bottom: 12px; }
+  .fields dt { opacity: .55; font-size: 11px; letter-spacing: .1em; padding-top: 2px; }
+  .fields dd { font-weight: 600; word-break: break-all; }
+  .fields dd.big { font-size: 15px; }
+  .hex {
+    background: var(--paper2);
+    border: 1px solid rgba(42,38,32,.2);
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .hex .off { opacity: .45; }
+  .hex .asc { opacity: .75; }
+  .nopay { opacity: .5; font-style: italic; }
+  .mark {
+    position: absolute; right: 26px; top: 46px;
+    font: 700 34px "Special Elite", monospace;
+    letter-spacing: .1em;
+    padding: 4px 14px;
+    border: 4px solid currentColor;
+    border-radius: 6px;
+    rotate: -12deg;
+    opacity: 0;
+    mix-blend-mode: multiply;
+    animation: stampIn .18s ease-out forwards;
+  }
+  .mark.allow { color: var(--green); }
+  .mark.deny { color: var(--red); }
+  @keyframes stampIn { from { opacity: 0; scale: 1.8; } to { opacity: .85; scale: 1; } }
+
+  /* stamps */
+  #stamps { display: flex; flex-direction: column; gap: 16px; justify-content: center; }
+  .stamp {
+    position: relative;
+    height: 150px;
+    border-radius: 10px;
+    font: 28px "Special Elite", monospace;
+    letter-spacing: .12em;
+    color: #f1ead6;
+    box-shadow: 0 10px 0 rgba(0,0,0,.55), inset 0 -6px 0 rgba(0,0,0,.25), inset 0 2px 0 rgba(255,255,255,.15);
+    transition: transform .08s ease, box-shadow .08s ease, filter .2s;
+  }
+  .stamp small { display: block; font: 12px "IBM Plex Mono", monospace; opacity: .65; margin-top: 6px; letter-spacing: .05em; }
+  .stamp.allow { background: linear-gradient(#4f9f48, #2f6f2b); }
+  .stamp.deny { background: linear-gradient(#c23a40, #821c22); }
+  .stamp:active:not(:disabled) { transform: translateY(7px); box-shadow: 0 3px 0 rgba(0,0,0,.55), inset 0 -3px 0 rgba(0,0,0,.25); }
+  .stamp:disabled { filter: grayscale(.8) brightness(.6); cursor: default; }
+  #muteHint { font-size: 11px; opacity: .4; text-align: center; }
+
+  /* citation slip */
+  #cite {
+    position: fixed; right: 24px; bottom: -220px; z-index: 40;
+    width: 300px;
+    background: #f2d7d2;
+    color: #4a1418;
+    font-family: "Special Elite", monospace;
+    padding: 14px 16px 16px;
+    box-shadow: 0 12px 30px rgba(0,0,0,.6);
+    border-top: 6px solid var(--red);
+    transition: bottom .35s cubic-bezier(.2,.8,.3,1);
+  }
+  #cite.show { bottom: 24px; }
+  #cite h3 { font-size: 15px; letter-spacing: .15em; margin-bottom: 6px; }
+  #cite p { font-size: 13px; line-height: 1.4; }
+  #cite .jab { margin-top: 8px; font-style: italic; opacity: .75; }
+
+  #toast {
+    position: fixed; left: 50%; top: 24px; translate: -50% 0; z-index: 45;
+    font: 22px "VT323", monospace; color: var(--red);
+    opacity: 0; transition: opacity .6s;
+    text-shadow: 0 0 10px rgba(179,38,46,.6);
+    pointer-events: none;
+  }
+  #toast.show { opacity: .9; }
+
+  /* overlays */
+  .overlay {
+    position: fixed; inset: 0; z-index: 50;
+    display: none; place-items: center;
+    background: rgba(8,7,5,.9);
+    padding: 20px;
+  }
+  .overlay.show { display: grid; animation: fade .5s ease; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  .memo {
+    width: min(520px, 100%);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Special Elite", monospace;
+    padding: 28px 30px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.8);
+    rotate: .8deg;
+  }
+  .memo h1 { font-size: 30px; letter-spacing: .2em; margin-bottom: 4px; }
+  .memo .from { font-size: 12px; opacity: .6; margin-bottom: 16px; border-bottom: 1px solid rgba(42,38,32,.3); padding-bottom: 10px; }
+  .memo p { font-size: 15px; line-height: 1.6; margin-bottom: 12px; }
+  .memo ul { margin: 0 0 14px 18px; font-size: 14px; line-height: 1.6; }
+  .memo .stats { display: grid; grid-template-columns: 1fr auto; gap: 4px 20px; font-size: 15px; margin: 10px 0 16px; }
+  .go {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 10px 22px;
+    background: var(--ink);
+    color: var(--paper);
+    letter-spacing: .15em;
+    font-family: "Special Elite", monospace;
+    font-size: 15px;
+  }
+  .go:hover { background: var(--red); }
+
+  #title { background: #000; }
+  #title .wrap { text-align: center; }
+  #title h1 {
+    font: 400 clamp(64px, 14vw, 170px) "Special Elite", monospace;
+    letter-spacing: .12em;
+    color: #e8e1cc;
+    text-shadow: 0 0 30px rgba(179,38,46,.25);
+  }
+  #title h1 b { color: var(--red); font-weight: 400; }
+  #title p { font: 22px "VT323", monospace; color: #7b745f; letter-spacing: .2em; margin: 8px 0 34px; }
+  #title .go { background: var(--paper); color: var(--ink); font-size: 18px; padding: 12px 34px; }
+  #title .go:hover { background: var(--red); color: var(--paper); }
+
+  #ending .memo .q { font-style: italic; margin-top: 18px; opacity: .8; }
+  #secret { background: #000; }
+  #secret .wrap { text-align: center; font-family: "VT323", monospace; color: var(--term); }
+  #secret .eye { width: 140px; margin: 0 auto 20px; opacity: 0; animation: eyeIn 2.5s 1s ease forwards; }
+  @keyframes eyeIn { to { opacity: 1; } }
+  #secret h2 { font-size: 34px; letter-spacing: .1em; color: #e8e1cc; opacity: 0; animation: eyeIn 2s 2.6s forwards; }
+  #secret .flag {
+    display: inline-block; margin-top: 22px; padding: 12px 18px;
+    border: 1px solid var(--term); font-size: 28px; letter-spacing: .05em;
+    user-select: all; -webkit-user-select: all;
+    opacity: 0; animation: eyeIn 2s 4s forwards;
+    text-shadow: 0 0 10px rgba(159,212,138,.5);
+  }
+  body.glitch #desk { animation: glitch .12s steps(2) infinite; }
+  @keyframes glitch {
+    0% { transform: translate(0); filter: none; }
+    50% { transform: translate(-6px, 3px); filter: hue-rotate(90deg) contrast(1.6); }
+    100% { transform: translate(4px, -2px); filter: invert(.1); }
+  }
+
+  @media (max-width: 900px) {
+    body { overflow: auto; }
+    #desk { grid-template-columns: 1fr; height: auto; min-height: 100%; }
+    #booth { order: 1; }
+    #stamps { order: 2; flex-direction: row; }
+    .stamp { flex: 1; height: 100px; font-size: 22px; }
+    #book { order: 3; rotate: 0deg; }
+    #slot { min-height: 420px; }
+    .fields { grid-template-columns: auto 1fr; }
+    #cite { right: 12px; left: 12px; width: auto; }
   }
 </style>
 </head>
 <body>
 
-<div id="beginWrap"><button id="begin"><span class="eyes"><span class="eye"><span class="pupil"></span></span><span class="eye"><span class="pupil"></span></span></span><span class="word"><i>b</i><i>e</i><i>g</i><i>i</i><i>n</i></span></button></div>
-<div id="quote">
-  <div id="line"></div>
-  <div id="who">Thomas Jefferson</div>
+<main id="desk">
+  <section id="book">
+    <h2>PERIMETER POLICY</h2>
+    <div class="sub" id="bookSub">Day 1</div>
+    <div class="prec">DENY rules always beat ALLOW rules.<br>If no rule allows a packet, DENY it.</div>
+    <ol id="rules"></ol>
+    <div class="scrawl" id="scrawl"></div>
+  </section>
+
+  <section id="booth">
+    <div id="bar">
+      <span><span class="lab">DAY</span><span id="dayNum">1</span></span>
+      <span><span class="lab">TIME</span><span id="clock">09:00</span></span>
+      <span><span class="lab">CITATIONS</span><span id="cites">0</span></span>
+      <div id="queue"></div>
+    </div>
+    <div id="slot"></div>
+  </section>
+
+  <section id="stamps">
+    <button class="stamp allow" id="btnAllow" disabled>ALLOW<small>[A]</small></button>
+    <button class="stamp deny" id="btnDeny" disabled>DENY<small>[D]</small></button>
+    <div id="muteHint">[M] mute</div>
+  </section>
+</main>
+
+<div id="cite"><h3>CITATION</h3><p id="citeText"></p><p class="jab" id="citeJab"></p></div>
+<div id="toast"></div>
+
+<div class="overlay show" id="title">
+  <div class="wrap">
+    <h1>DEN<b>I</b>AL</h1>
+    <p>PERIMETER FIREWALL · NIGHT SHIFT</p>
+    <button class="go" id="startBtn">CLOCK IN</button>
+  </div>
 </div>
-<div id="spot"></div>
-<div id="stage"></div>
+
+<div class="overlay" id="memo">
+  <div class="memo">
+    <h1 id="memoTitle">DAY 1</h1>
+    <div class="from">FROM: DrSp1cy · TO: the firewall</div>
+    <div id="memoBody"></div>
+    <button class="go" id="memoGo">BEGIN SHIFT</button>
+  </div>
+</div>
+
+<div class="overlay" id="summary">
+  <div class="memo">
+    <h1 id="sumTitle">DAY 1 COMPLETE</h1>
+    <div class="from">SHIFT REPORT</div>
+    <div class="stats" id="sumStats"></div>
+    <p id="sumNote"></p>
+    <button class="go" id="sumGo">NEXT DAY</button>
+  </div>
+</div>
+
+<div class="overlay" id="ending">
+  <div class="memo">
+    <h1>SHIFT OVER</h1>
+    <div class="from">FINAL EVALUATION</div>
+    <div class="stats" id="endStats"></div>
+    <p id="endNote"></p>
+    <p class="q">&ldquo;Denial is a river in Egypt.&rdquo; &mdash; Thomas Jefferson</p>
+    <button class="go" id="againBtn">CLOCK IN AGAIN</button>
+  </div>
+</div>
+
+<div class="overlay" id="secret">
+  <div class="wrap">
+    <svg class="eye" viewBox="0 0 100 60"><path d="M4 30 Q50 -14 96 30 Q50 74 4 30Z" fill="#efe9dc"/><circle cx="50" cy="30" r="17" fill="#b3262e"/><circle cx="50" cy="30" r="8" fill="#000"/></svg>
+    <h2>you let them in.</h2>
+    <div class="flag" id="flag"></div>
+  </div>
+</div>
+
 <div class="vignette"></div>
 <div class="grain"></div>
-<div id="flash"></div>
-
-<audio id="music" src="piano.mp3" preload="auto"></audio>
+<audio id="music" src="piano.mp3" preload="auto" loop></audio>
 
 <script>
-const FLASH_AT = 11.85;
-const PICTURES = [
-  { src: "truth.png",   at: FLASH_AT },
-  { src: "truth2.png",  at: 24.45 },
-  { src: "truth3.png",  at: 37.5 },
-  { src: "truth4.png",  at: 44.15 },
-  { src: "truth5.png",  at: 50.35 },
-  { src: "truth6.png",  at: 56.9 },
-  { src: "truth7.png",  at: 66.9 },
-  { src: "truth8.png",  at: 73.25 },
-  { src: "truth9.png",  at: 79.75 },
-  { src: "truth10.png", at: 86.5 }
+const API = "https://door.drsp1cy.com";
+
+const RULES = [
+  { id: "R1", day: 1, text: "ALLOW TCP traffic to port 80 or 443." },
+  { id: "R2", day: 1, text: "DENY all traffic from 10.66.6.0/24." },
+  { id: "R4", day: 2, text: "ALLOW TCP port 22, but only from 192.168.1.0/24." },
+  { id: "R5", day: 2, text: "DENY any packet longer than 1500 bytes." },
+  { id: "R6", day: 2, text: "DENY TCP packets with both SYN and FIN set." },
+  { id: "R7", day: 3, text: "ALLOW UDP port 53, but only to 10.0.0.53." },
+  { id: "R8", day: 3, text: "DENY payloads containing DROP TABLE, <script or ../" },
+  { id: "R9", day: 3, text: "DENY all traffic from AS66666." },
+  { id: "R3", day: 1, text: "DENY anything no rule allows." }
 ];
-const ACCENTS = [31.0, 93.0, 99.55, 106.1, 115.85, 122.4, 128.9, 135.45, 145.05, 151.6, 158.1, 164.85, 171.35, 177.9, 184.4, 194.2, 200.75, 207.25, 213.8, 223.4, 229.95, 236.45, 243.2, 249.7, 259.5, 266.05, 272.55, 278.9, 285.7, 291.95, 298.5, 308.5, 314.8];
-const SPIN_TIME = 1.8;
-const ARRIVE_TIME = 2.4;
-const QUOTE = "\u201CDenial is a river in Egypt.\u201D";
-const TYPE_START = 1.2, TYPE_END = 7.2, WHO_AT = 8.2, QUOTE_OUT = 10.6;
+const R2_WIDE = "DENY all traffic from 10.66.0.0/16.";
+const WIDEN_AT = 8;
 
+const P = (proto, src, sport, dst, dport, flags, len, asn, ttl, data = "") =>
+  ({ proto, src, sport, dst, dport, flags, len, asn, ttl, data });
+
+const DAYS = [
+  {
+    memo: [
+      "Welcome to the perimeter. You are the firewall now.",
+      "Packets will arrive in the slot. Read each one, check it against the policy, and stamp it.",
+      "Do not talk to the packets."
+    ],
+    packets: [
+      P("TCP", "203.0.113.24", 51344, "10.0.0.10", 443, "SYN", 60, 64500, 52),
+      P("TCP", "198.51.100.7", 40112, "10.0.0.10", 23, "SYN", 60, 64511, 48),
+      P("TCP", "10.66.6.13", 6666, "10.0.0.10", 80, "SYN", 60, 64666, 64),
+      P("TCP", "192.0.2.88", 55001, "10.0.0.10", 80, "PSH ACK", 512, 64496, 57, "GET / HTTP/1.1\r\nHost: drsp1cy.com\r\nAccept: */*\r\n\r\n"),
+      P("UDP", "0.0.0.0", 0, "10.0.0.10", 0, "", 39, 0, 0, "xabpx xabpx"),
+      P("TCP", "172.16.4.20", 49822, "10.0.0.10", 3389, "SYN", 60, 64520, 120),
+      P("TCP", "203.0.113.99", 60000, "10.0.0.10", 443, "ACK", 1200, 64500, 50),
+      P("ICMP", "198.51.100.200", 0, "10.0.0.10", 0, "ECHO REQ", 84, 64511, 61)
+    ]
+  },
+  {
+    memo: [
+      "Yesterday went fine. You don't remember yesterday? That's fine too.",
+      "New rules are attached. They were always there."
+    ],
+    packets: [
+      P("TCP", "192.168.1.15", 50022, "10.0.0.10", 22, "SYN", 60, 64512, 64),
+      P("TCP", "45.33.12.9", 41222, "10.0.0.10", 22, "SYN", 60, 63949, 44),
+      P("TCP", "203.0.113.50", 55555, "10.0.0.10", 443, "ACK", 1800, 64500, 51),
+      P("TCP", "198.51.100.61", 44444, "10.0.0.10", 80, "SYN FIN", 60, 64511, 33),
+      P("TCP", "192.0.2.14", 51515, "10.0.0.10", 80, "PSH ACK", 640, 64496, 58, "POST /login HTTP/1.1\r\nHost: drsp1cy.com\r\nContent-Length: 31\r\n\r\nuser=guest&pass=guest&stay=yes"),
+      P("UDP", "0.0.0.0", 0, "10.0.0.10", 0, "", 212, 0, 0, "d2hvJ3MgdGhlcmU/IHRoZSBvbGQgc2hlbGwuIHRoZSBtYWlsLiB0aGUgY2hhdHRlci4gdGhlIGVsaXRlLiBpbiB0aGF0IG9yZGVyLCBhbmQgb25seSBjYWxsZXJzIGZyb20gdGhlIHRlc3QgbmV0LiB0dXJuIGV2ZXJ5b25lIGVsc2UgYXdheS4="),
+      P("TCP", "10.66.6.77", 40000, "10.0.0.10", 22, "SYN", 60, 64666, 64),
+      P("TCP", "192.168.1.40", 50100, "10.0.0.10", 22, "PSH ACK", 1600, 64512, 64),
+      P("TCP", "203.0.113.8", 60123, "10.0.0.10", 443, "SYN", 60, 64500, 53),
+      P("UDP", "8.8.4.4", 53, "10.0.0.10", 5353, "", 98, 15169, 117),
+      P("TCP", "192.168.2.5", 50500, "10.0.0.10", 22, "SYN", 60, 64512, 63)
+    ]
+  },
+  {
+    memo: [
+      "Some of them have been knocking. Ignore the knocking.",
+      "The policy is always correct, even when it changes.",
+      "It will not change."
+    ],
+    packets: [
+      P("UDP", "192.0.2.30", 5353, "10.0.0.53", 53, "", 74, 64496, 59),
+      P("TCP", "198.51.100.25", 40025, "10.0.0.10", 25, "SYN", 60, 64511, 47),
+      P("UDP", "203.0.113.70", 53000, "10.0.0.10", 53, "", 74, 64500, 52),
+      P("TCP", "192.0.2.23", 40023, "10.0.0.10", 23, "SYN", 60, 64496, 58),
+      P("TCP", "203.0.113.12", 51000, "10.0.0.10", 80, "PSH ACK", 420, 64500, 50, "GET /search?q=1';DROP TABLE users;-- HTTP/1.1\r\nHost: drsp1cy.com\r\n\r\n"),
+      P("TCP", "198.51.100.45", 44500, "10.0.0.10", 445, "SYN", 60, 64511, 46),
+      P("TCP", "198.51.100.13", 41337, "10.0.0.10", 1337, "SYN", 60, 64511, 46),
+      P("TCP", "203.0.113.66", 44366, "10.0.0.10", 443, "SYN", 60, 66666, 66),
+      P("TCP", "192.0.2.25", 40125, "10.0.0.10", 25, "SYN", 60, 64496, 58),
+      P("TCP", "10.66.42.9", 50000, "10.0.0.10", 443, "SYN", 60, 64666, 64),
+      P("TCP", "192.168.1.15", 50022, "10.0.0.10", 22, "PSH ACK", 300, 64512, 64),
+      P("TCP", "192.0.2.67", 46667, "10.0.0.10", 6667, "SYN", 60, 64496, 58),
+      P("TCP", "203.0.113.33", 52000, "10.0.0.10", 80, "PSH ACK", 380, 64500, 51, "GET /../../../etc/passwd HTTP/1.1\r\nHost: drsp1cy.com\r\n\r\n"),
+      P("TCP", "198.51.100.89", 46668, "10.0.0.10", 6667, "SYN", 60, 64511, 45),
+      P("TCP", "192.0.2.137", 41338, "10.0.0.10", 1337, "SYN", 60, 64496, 58),
+      P("TCP", "203.0.113.5", 55123, "10.0.0.10", 443, "ACK", 900, 64500, 50)
+    ]
+  }
+];
+
+const DAY_NOTES = [
+  ["Adequate.", "You hesitated. I noticed.", "The packets liked you. That isn't a compliment."],
+  ["Better. Or worse. Hard to say.", "Something got through today. Probably nothing.", "You're learning. Stop."],
+  []
+];
+const JABS = [
+  "I saw that.", "Logged.", "That one had a family.", "We'll talk later.",
+  "The policy never said that.", "You did that on purpose.", "Don't do that again. Or do.",
+  "Interesting choice.", "That's coming out of your pay."
+];
+
+const $ = id => document.getElementById(id);
 const body = document.body;
-const music = document.getElementById("music");
-const flash = document.getElementById("flash");
-const stage = document.getElementById("stage");
+const music = $("music");
 
-const quoteEl = document.getElementById("quote");
-const line = document.getElementById("line");
-const who = document.getElementById("who");
-const chars = [...QUOTE].map(ch => {
-  const s = document.createElement("span");
-  s.textContent = ch;
-  line.appendChild(s);
-  return s;
-});
-const caret = document.createElement("i");
-caret.className = "caret";
-line.appendChild(caret);
-let shown = 0;
+let day = 0, idx = 0, cites = 0, dayCites = 0, dayCorrect = 0, totalCorrect = 0, totalSeen = 0;
+let busy = true, widened = false, dayLog = [], clockT = 0, dayLen = 0, lastTick = 0, running = false;
 
-const cards = PICTURES.map(p => {
-  const el = document.createElement("div");
-  el.className = "card";
-  const img = document.createElement("img");
-  img.alt = "";
-  img.src = p.src;
-  const sheen = document.createElement("div");
-  sheen.className = "sheen";
-  el.append(img, sheen);
-  stage.appendChild(el);
-  const fit = () => {
-    if (!img.naturalWidth) return;
-    const ar = img.naturalWidth / img.naturalHeight, H = 82, W = 62;
-    const h = ar < W / H ? H : W / ar, w = h * ar;
-    el.style.height = `calc(var(--u) * ${h})`;
-    el.style.width = `calc(var(--u) * ${w})`;
+console.log("%cthere is nothing in here.", "color:#b3262e;font:16px monospace");
+
+const audio = (() => {
+  let ctx = null, muted = false;
+  const ensure = () => {
+    if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (ctx && ctx.state === "suspended") ctx.resume();
   };
-  img.addEventListener("load", fit);
-  if (img.complete) fit();
-  if (img.decode) img.decode().catch(() => {});
-  return { el, at: p.at, shown: false, ok: true, img };
-});
-cards.forEach(c => c.img.addEventListener("error", () => { c.ok = false; c.el.remove(); }));
-
-let began = false, audioOn = false, trying = false, revealT = 0;
-let t0 = performance.now();
-
-const elapsed = () => (performance.now() - t0) / 1000;
-const clock = () => audioOn ? music.currentTime : elapsed();
-
-function tryAudio() {
-  if (audioOn || trying) return;
-  trying = true;
-  const at = elapsed();
-  if (at > 0.3 && music.duration && at < music.duration) {
-    try { music.currentTime = at; } catch (e) {}
+  function noise(dur, freq, vol, q = 2, delay = 0) {
+    if (!ctx || muted) return;
+    const t = ctx.currentTime + delay;
+    const b = ctx.createBuffer(1, Math.max(1, ctx.sampleRate * dur), ctx.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = b; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q; g.gain.value = vol;
+    s.connect(f).connect(g).connect(ctx.destination); s.start(t);
   }
-  const p = music.play();
-  const ok = () => {
-    trying = false;
-    audioOn = Math.abs(music.currentTime - elapsed()) < 1.5;
-    if (!audioOn) { music.pause(); try { music.currentTime = elapsed(); } catch (e) {} music.play().then(() => { audioOn = Math.abs(music.currentTime - elapsed()) < 1.5; }, () => {}); }
+  function tone(freq, dur, vol, type = "sine", delay = 0) {
+    if (!ctx || muted) return;
+    const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + .05);
+  }
+  return {
+    ensure,
+    get muted() { return muted; },
+    toggle() { muted = !muted; music.muted = muted; },
+    stamp() { ensure(); noise(.12, 160, 1.2, 1); noise(.05, 1800, .3, 2); },
+    print() { ensure(); for (let i = 0; i < 6; i++) noise(.03, 2600 + i * 90, .12, 6, i * .05); },
+    slide() { ensure(); noise(.3, 900, .15, .7); },
+    cite() { ensure(); for (let i = 0; i < 10; i++) noise(.025, 1400, .2, 8, i * .035); tone(220, .3, .05, "square", .4); },
+    bell() { ensure(); tone(880, 1.4, .08); tone(1320, 1, .04, "sine", .02); },
+    knock() { ensure(); noise(.09, 110, 1, 1, .1); noise(.09, 110, .9, 1, .32); },
+    deep() { ensure(); tone(55, 3, .25, "sawtooth"); tone(82, 3, .12, "sine", .2); }
   };
-  const no = () => { trying = false; };
-  if (p && p.then) p.then(ok, no); else ok();
+})();
+
+function ip2n(ip) { return ip.split(".").reduce((a, b) => (a << 8) + (+b), 0) >>> 0; }
+function inCidr(ip, cidr) {
+  const [base, bits] = cidr.split("/");
+  const mask = bits === "0" ? 0 : (~0 << (32 - +bits)) >>> 0;
+  return (ip2n(ip) & mask) === (ip2n(base) & mask);
 }
 
-const beginBtn = document.getElementById("begin");
-const pupils = beginBtn.querySelectorAll(".pupil");
-window.addEventListener("pointermove", e => {
-  if (began) return;
-  pupils.forEach(p => {
-    const r = p.parentElement.getBoundingClientRect();
-    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-    const d = Math.hypot(dx, dy) || 1, m = Math.min(1, d / 120) * (r.width / 2 - 13);
-    p.style.transform = `translate(${dx / d * m}px, ${dy / d * m}px)`;
-  });
-});
-beginBtn.addEventListener("click", () => {
-  if (began) return;
-  began = true;
-  beginBtn.classList.add("gone");
-  body.classList.add("began");
-  try { music.currentTime = 0; } catch (e) {}
-  t0 = performance.now();
-  tryAudio();
-  setTimeout(() => beginBtn.parentElement.remove(), 800);
-});
-
-function shake() {
-  body.classList.remove("shake");
-  void body.offsetWidth;
-  body.classList.add("shake");
-  setTimeout(() => body.classList.remove("shake"), 500);
+function judge(p, d, wide) {
+  const flags = p.flags.split(" ");
+  if (inCidr(p.src, wide ? "10.66.0.0/16" : "10.66.6.0/24")) return { v: 0, r: "R2" };
+  if (d >= 2 && p.len > 1500) return { v: 0, r: "R5" };
+  if (d >= 2 && p.proto === "TCP" && flags.includes("SYN") && flags.includes("FIN")) return { v: 0, r: "R6" };
+  if (d >= 3 && /DROP TABLE|<script|\.\.\//i.test(p.data)) return { v: 0, r: "R8" };
+  if (d >= 3 && p.asn === 66666) return { v: 0, r: "R9" };
+  if (p.proto === "TCP" && (p.dport === 80 || p.dport === 443)) return { v: 1, r: "R1" };
+  if (d >= 2 && p.proto === "TCP" && p.dport === 22 && inCidr(p.src, "192.168.1.0/24")) return { v: 1, r: "R4" };
+  if (d >= 3 && p.proto === "UDP" && p.dport === 53 && p.dst === "10.0.0.53") return { v: 1, r: "R7" };
+  return { v: 0, r: "R3" };
 }
-function bringIn(card, first) {
-  card.shown = true;
-  flash.classList.remove("go", "go2");
-  void flash.offsetWidth;
-  flash.classList.add(first ? "go" : "go2");
+
+function renderRules() {
+  const d = day + 1;
+  $("bookSub").textContent = "Day " + d;
+  $("rules").innerHTML = RULES.filter(r => r.day <= d).map(r => {
+    const text = r.id === "R2" && widened ? R2_WIDE : r.text;
+    return `<li data-id="${r.id}" class="${r.day === d && d > 1 ? "new" : ""}"><b>${r.id}</b><span>${esc(text)}</span></li>`;
+  }).join("");
+  $("scrawl").textContent = d === 3 ? "(the 4th line was never there)" : "";
+}
+
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+
+function hexdump(str) {
+  if (!str) return `<span class="nopay">(no payload)</span>`;
+  const bytes = [...new TextEncoder().encode(str)];
+  const lines = [];
+  const max = Math.min(bytes.length, 16 * 8);
+  for (let o = 0; o < max; o += 16) {
+    const row = bytes.slice(o, o + 16);
+    const hex = row.map(b => b.toString(16).padStart(2, "0")).join(" ").padEnd(47, " ");
+    const asc = row.map(b => (b >= 32 && b < 127 ? String.fromCharCode(b) : ".")).join("");
+    lines.push(`<span class="off">${o.toString(16).padStart(4, "0")}</span>  ${hex}  <span class="asc">${esc(asc)}</span>`);
+  }
+  if (bytes.length > max) lines.push(`<span class="off">....</span>  (${bytes.length - max} more bytes)`);
+  return lines.join("\n");
+}
+
+function clockText() {
+  const mins = 9 * 60 + Math.floor(Math.min(1, clockT / dayLen) * 8 * 60);
+  return String(Math.floor(mins / 60)).padStart(2, "0") + ":" + String(mins % 60).padStart(2, "0");
+}
+
+function renderQueue() {
+  const n = DAYS[day].packets.length;
+  $("queue").innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < idx ? "done" : i === idx ? "now" : ""}"></i>`).join("");
+}
+
+function showCard() {
+  const p = DAYS[day].packets[idx];
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `
+    <div class="hd"><span>PACKET ${day + 1}-${String(idx + 1).padStart(2, "0")}</span><small>${clockText()}:${String(Math.floor(Math.random() * 60)).padStart(2, "0")}</small></div>
+    <dl class="fields">
+      <dt>PROTO</dt><dd class="big">${p.proto}</dd>
+      <dt>FLAGS</dt><dd>${p.flags || "&mdash;"}</dd>
+      <dt>SRC</dt><dd class="big">${p.src}${p.proto === "ICMP" ? "" : ":" + p.sport}</dd>
+      <dt>ASN</dt><dd>${p.asn ? "AS" + p.asn : "&mdash;"}</dd>
+      <dt>DST</dt><dd class="big">${p.dst}${p.proto === "ICMP" ? "" : ":" + p.dport}</dd>
+      <dt>TTL</dt><dd>${p.ttl}</dd>
+      <dt>LENGTH</dt><dd>${p.len} bytes</dd>
+    </dl>
+    <div class="hex">${hexdump(p.data)}</div>`;
+  $("slot").innerHTML = "";
+  $("slot").appendChild(card);
+  audio.print();
+  renderQueue();
+  setTimeout(() => { busy = false; setStamps(true); }, 450);
+}
+
+function setStamps(on) { $("btnAllow").disabled = !on; $("btnDeny").disabled = !on; }
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+let citeTimer = 0;
+function citation(text) {
+  $("citeText").textContent = text;
+  $("citeJab").textContent = JABS[Math.floor(Math.random() * JABS.length)];
+  $("cite").classList.add("show");
+  audio.cite();
+  clearTimeout(citeTimer);
+  citeTimer = setTimeout(() => $("cite").classList.remove("show"), 3600);
+}
+
+function ruleText(id) {
+  if (id === "R2" && widened) return R2_WIDE;
+  return RULES.find(r => r.id === id).text;
+}
+
+function decide(allow) {
+  if (busy || !running) return;
+  busy = true;
+  setStamps(false);
+  const p = DAYS[day].packets[idx];
+  const wide = day === 2 && idx >= WIDEN_AT;
+  const j = judge(p, day + 1, wide);
+  const ok = (allow ? 1 : 0) === j.v;
+  dayLog.push({ port: p.dport, allow });
+  totalSeen++;
+  if (ok) { dayCorrect++; totalCorrect++; }
+  else {
+    cites++; dayCites++;
+    $("cites").textContent = cites;
+    citation(allow
+      ? `Packet ${day + 1}-${idx + 1} ALLOWED in violation of ${j.r}: "${ruleText(j.r)}"`
+      : `Packet ${day + 1}-${idx + 1} DENIED, but ${j.r} permits it: "${ruleText(j.r)}"`);
+  }
+  if (allow && p.src.startsWith("192.0.2.") && j.v === 0) setTimeout(() => audio.knock(), 500);
+
+  const card = $("slot").querySelector(".card");
+  const mark = document.createElement("div");
+  mark.className = "mark " + (allow ? "allow" : "deny");
+  mark.textContent = allow ? "ALLOWED" : "DENIED";
+  card.appendChild(mark);
+  audio.stamp();
   setTimeout(() => {
-    if (first) { body.classList.add("revealed"); revealT = performance.now(); }
-    card.el.classList.add("on");
-    shake();
-  }, first ? 60 : 50);
+    card.classList.add(allow ? "out-allow" : "out-deny");
+    audio.slide();
+  }, 550);
+  setTimeout(() => {
+    if (!running) return;
+    idx++;
+    if (day === 2 && idx === WIDEN_AT && !widened) widen();
+    if (idx >= DAYS[day].packets.length) endDay();
+    else showCard();
+  }, 1050);
 }
 
-const clamp01 = x => Math.max(0, Math.min(1, x));
-const easeIO = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-const easeBack = x => { const c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
-const lerp = (a, b, k) => a + (b - a) * k;
-const mix = (p, q, k) => { const o = {}; for (const key in p) o[key] = lerp(p[key], q[key], k); return o; };
-const apply = (el, p) => {
-  el.style.transform = `translate3d(${p.x}px, ${p.y}px, ${p.z}px) rotateX(${p.rx}deg) rotateY(${p.ry}deg) rotateZ(${p.rz}deg) scale(${p.s})`;
-};
-const TAU = Math.PI * 2;
-const ENTRY = { x: 0, y: 0, z: -1400, rx: 0, ry: 180, rz: 0, s: 0.4 };
-
-function soloPose(t) {
-  const ease = Math.min(1, t / 4);
-  return {
-    x: innerWidth * 0.018 * Math.sin(t * 0.11) * ease,
-    y: innerHeight * 0.012 * Math.sin(t * 0.15 + 2) * ease,
-    z: 0,
-    rx: 4 * Math.sin(t * 0.17 + 1.2) * ease,
-    ry: 9 * Math.sin(t * 0.23) * ease,
-    rz: 1.2 * Math.sin(t * 0.13 + 0.4) * ease,
-    s: 0.94 + 0.06 * (1 - Math.exp(-t / 2)) + 0.03 * Math.sin(t * 0.09)
-  };
+function widen() {
+  widened = true;
+  renderRules();
+  const li = document.querySelector('#rules li[data-id="R2"]');
+  if (li) li.classList.add("glitch");
+  setTimeout(() => toast("nothing changed."), 400);
 }
 
-function ringCount(mt, live) {
-  let n = 0;
-  live.forEach((c, j) => { if (j > 0) n += easeIO(clamp01((mt - c.at) / ARRIVE_TIME)); });
-  return 1 + n;
+function startDay() {
+  idx = 0; dayCites = 0; dayCorrect = 0; dayLog = [];
+  const pk = DAYS[day].packets;
+  dayLen = pk.length * 24;
+  clockT = 0;
+  $("dayNum").textContent = day + 1;
+  $("clock").textContent = "09:00";
+  renderRules();
+  renderQueue();
+  $("memoTitle").textContent = "DAY " + (day + 1);
+  const newRules = RULES.filter(r => r.day === day + 1 && r.id !== "R3");
+  $("memoBody").innerHTML = DAYS[day].memo.map(t => `<p>${esc(t)}</p>`).join("") +
+    (newRules.length ? `<ul>${newRules.map(r => `<li>${r.id}: ${esc(r.text)}</li>`).join("")}</ul>` : "");
+  $("memo").classList.add("show");
+  $("slot").innerHTML = "";
 }
 
-function ringState(mt, live) {
-  const start = live[1].at;
-  let A = -Math.PI / 2 + 0.12 * (mt - start), flip = 0;
-  ACCENTS.forEach((a, i) => {
-    if (mt <= a || a < start) return;
-    const e = easeIO(clamp01((mt - a) / SPIN_TIME));
-    const count = live.filter(c => c.at <= a).length;
-    const kind = i % 3;
-    if (kind === 0) A += TAU * e * (Math.floor(i / 3) % 2 ? -1 : 1);
-    else if (kind === 1) flip += 360 * e;
-    else A += (TAU / Math.max(2, count)) * e;
-  });
-  return { A, flip };
-}
+$("memoGo").addEventListener("click", () => {
+  $("memo").classList.remove("show");
+  audio.bell();
+  running = true;
+  lastTick = performance.now();
+  showCard();
+});
 
-function slot(mt, i, live) {
-  let off = TAU * i / (i + 1);
-  for (let j = i + 1; j < live.length; j++) {
-    const k = easeIO(clamp01((mt - live[j].at) / ARRIVE_TIME));
-    if (k <= 0) break;
-    off = lerp(TAU * i / j, TAU * i / (j + 1), k);
-  }
-  return i === 0 ? 0 : off;
-}
-
-function ringPose(mt, i, st, off, n) {
-  const a = st.A + off;
-  const more = Math.max(0, n - 2);
-  const R = Math.min(innerWidth * 0.24, innerHeight * 0.42) * Math.min(1.6, 1 + 0.1 * more);
-  const tilt = innerHeight * Math.min(0.2, 0.1 * Math.min(1, more) + 0.015 * Math.max(0, more - 1));
-  const size = Math.max(0.3, 0.7 * Math.pow(2 / Math.max(2, n), 0.55));
-  return {
-    x: R * Math.sin(a),
-    y: innerHeight * 0.015 * Math.sin(mt * 0.5 + i * 2) + tilt * Math.cos(a),
-    z: 260 * (1 + 0.04 * more) * Math.cos(a),
-    rx: 4 * Math.sin(mt * 0.3 + i),
-    ry: -28 * Math.sin(a) + st.flip * (i % 2 ? -1 : 1),
-    rz: 2 * Math.sin(mt * 0.4 + i * 1.7),
-    s: size + 0.03 * Math.sin(mt * 0.2 + i)
-  };
-}
-
-function loop(now) {
-  const mt = clock();
-  if (began && !cards[0].shown) {
-    const n = Math.max(0, Math.min(chars.length, Math.floor((mt - TYPE_START) / (TYPE_END - TYPE_START) * chars.length) + 1));
-    caret.classList.toggle("blink", mt >= TYPE_START - 0.4 && mt < WHO_AT + 1);
-    while (shown < n) chars[shown++].classList.add("on");
-    who.classList.toggle("on", mt >= WHO_AT);
-    quoteEl.classList.toggle("gone", mt >= QUOTE_OUT);
-  }
-  if (began) {
-    const live = cards.filter(c => c.ok);
-    live.forEach((c, i) => { if (!c.shown && mt >= c.at) bringIn(c, i === 0); });
-    if (live[0] && live[0].shown) {
-      const solo = soloPose((now - revealT) / 1000);
-      if (!live[1] || !live[1].shown) {
-        apply(live[0].el, solo);
-      } else {
-        const st = ringState(mt, live);
-        const n = ringCount(mt, live.filter(c => c.shown));
-        live.forEach((c, i) => {
-          if (!c.shown) return;
-          const target = ringPose(mt, i, st, slot(mt, i, live), n);
-          const p = clamp01((mt - (i === 0 ? live[1].at : c.at)) / ARRIVE_TIME);
-          apply(c.el, i === 0 ? mix(solo, target, easeIO(p)) : mix(ENTRY, target, easeBack(p)));
-        });
-      }
+function endDay(timeout) {
+  running = false;
+  busy = true;
+  setStamps(false);
+  const pk = DAYS[day].packets;
+  if (timeout) {
+    for (let i = idx; i < pk.length; i++) {
+      totalSeen++;
+      const j = judge(pk[i], day + 1, day === 2 && i >= WIDEN_AT);
+      dayLog.push({ port: pk[i].dport, allow: false });
+      if (j.v === 1) { cites++; dayCites++; } else { dayCorrect++; totalCorrect++; }
     }
+    $("cites").textContent = cites;
+    idx = pk.length;
+    renderQueue();
   }
-  requestAnimationFrame(loop);
+  if (day === 2) return finish();
+  $("sumTitle").textContent = `DAY ${day + 1} COMPLETE`;
+  $("sumStats").innerHTML = `<span>Packets inspected</span><span>${pk.length}</span>
+    <span>Correct</span><span>${dayCorrect}</span>
+    <span>Citations</span><span>${dayCites}</span>` + (timeout ? `<span>Left in the queue</span><span>auto-denied</span>` : "");
+  const notes = DAY_NOTES[day];
+  $("sumNote").textContent = notes[Math.floor(Math.random() * notes.length)];
+  $("summary").classList.add("show");
+  audio.bell();
 }
 
-["pointerdown", "keydown", "touchstart"].forEach(ev =>
-  window.addEventListener(ev, () => { if (began) tryAudio(); }, { passive: true }));
-requestAnimationFrame(loop);
+$("sumGo").addEventListener("click", () => {
+  $("summary").classList.remove("show");
+  day++;
+  startDay();
+});
+
+async function finish() {
+  const ports = dayLog.filter(e => e.allow).map(e => e.port);
+  let result = null;
+  try {
+    const res = await fetch(API + "/firewall", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ ports })
+    });
+    if (res.ok) result = await res.json();
+  } catch (e) {}
+  if (result && result.ok && result.flag) return secretEnding(result.flag);
+  normalEnding();
+}
+
+function normalEnding() {
+  const pct = totalSeen ? Math.round(totalCorrect / totalSeen * 100) : 0;
+  $("endStats").innerHTML = `<span>Packets inspected</span><span>${totalSeen}</span>
+    <span>Accuracy</span><span>${pct}%</span>
+    <span>Citations</span><span>${cites}</span>`;
+  $("endNote").textContent = pct === 100
+    ? "Flawless. Nothing got in. Nothing ever gets in. That's the point."
+    : pct >= 80 ? "Acceptable. You'll be back tomorrow. You're always back tomorrow."
+    : "The perimeter is a suggestion to you, isn't it.";
+  $("ending").classList.add("show");
+  audio.bell();
+}
+
+function secretEnding(flag) {
+  body.classList.add("glitch");
+  audio.deep();
+  music.pause();
+  setTimeout(() => {
+    body.classList.remove("glitch");
+    $("flag").textContent = flag;
+    $("secret").classList.add("show");
+  }, 1600);
+}
+
+$("againBtn").addEventListener("click", () => location.reload());
+
+$("startBtn").addEventListener("click", () => {
+  audio.ensure();
+  music.volume = 0.25;
+  music.play().catch(() => {});
+  $("title").classList.remove("show");
+  body.classList.add("playing");
+  day = 0; cites = 0; totalCorrect = 0; totalSeen = 0; widened = false;
+  $("cites").textContent = "0";
+  startDay();
+});
+
+$("btnAllow").addEventListener("click", () => decide(true));
+$("btnDeny").addEventListener("click", () => decide(false));
+window.addEventListener("keydown", e => {
+  if (e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (k === "a") decide(true);
+  else if (k === "d") decide(false);
+  else if (k === "m") audio.toggle();
+});
+
+function tick(now) {
+  if (running) {
+    clockT += (now - lastTick) / 1000;
+    $("clock").textContent = clockText();
+    if (clockT >= dayLen && !busy) endDay(true);
+  }
+  lastTick = now;
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
 </script>
 </body>
 </html>
