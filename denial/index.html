@@ -459,7 +459,7 @@
   <div class="paper" id="book">
     <h2>PERIMETER POLICY</h2>
     <div class="sub" id="bookSub">issued to AEGIS-V3.0.6 · day 1</div>
-    <div class="prec">DENY rules always beat ALLOW rules. If no rule allows it, it does not enter. Web traffic = TCP to port 80 or 443.</div>
+    <div class="prec" id="prec"></div>
     <ol id="rules"></ol>
     <div id="blocked"></div>
   </div>
@@ -574,23 +574,48 @@ const glyph = k => `<svg viewBox="0 0 40 40" class="glyph">${CATS[k].g}</svg>`;
    PORT FORWARDING
    ========================================================= */
 const HOSTS = [["WEB-A", "10.0.1.80"], ["WEB-B", "10.0.1.43"], ["WEB-C", "10.0.1.99"], ["BASTION", "10.0.2.22"], ["DNS", "10.0.5.53"], ["PIT", "10.6.6.6"]];
-const HOST_IP = Object.fromEntries(HOSTS);
-const FWD_PORTS = [["TCP", 80], ["TCP", 443], ["TCP", 22], ["UDP", 53]];
+const hostIp = (P, h) => (P.hosts.find(x => x[0] === h) || [h, "?"])[1];
+const fwdKey = (proto, port) => `${proto}/${port}`;
+function fwdKeys(P) {
+  if (!P.fwd) return [];
+  return Object.keys(P.fwd).sort((a, b) => {
+    const [pa, na] = a.split("/"), [pb, nb] = b.split("/");
+    return pa === pb ? na - nb : (pa < pb ? -1 : 1);
+  });
+}
+// make sure every allowed port has exactly one route
+function rebuildFwd(P) {
+  if (!P.fwd) return;
+  const keys = new Set();
+  P.services.forEach(s => s.ports.forEach(pt => keys.add(fwdKey(s.proto, pt))));
+  Object.keys(P.fwd).forEach(k => { if (!keys.has(k)) delete P.fwd[k]; });
+  keys.forEach(k => { if (!P.fwd[k]) P.fwd[k] = pickM(P.hosts)[0]; });
+}
 
 /* =========================================================
    POLICY
    One object describes every rule in force. The handbook,
    the judge and the traffic generator all read from it.
+   services = the ALLOW rules (web is the one the filter applies to).
    ========================================================= */
 const clone = o => JSON.parse(JSON.stringify(o));
+const blankPolicy = () => ({ services: [], quar: [], decl: false, cats: [], origin: false, maxLen: null, synfin: false, sigs: null, asns: [], minTtl: null, ttlNote: "", fwd: null, hosts: clone(HOSTS) });
+const webSvc = P => P.services.find(s => s.web);
+const otherSvcs = P => P.services.filter(s => !s.web);
+
 function campaignPolicy(d) {
-  const P = { quar: [], ssh: null, dns: null, decl: false, cats: [], origin: false, maxLen: null, synfin: false, sigs: null, asns: [], minTtl: null, ttlNote: "", fwd: null };
-  if (d >= 2) { P.quar = ["10.66.6.0/24"]; P.ssh = "192.168.1.0/24"; }
+  const P = blankPolicy();
+  P.services.push({ name: "web", proto: "TCP", ports: [80, 443], web: true });
+  if (d >= 2) { P.quar = ["10.66.6.0/24"]; P.services.push({ name: "ssh", proto: "TCP", ports: [22], src: "192.168.1.0/24" }); }
   if (d >= 3) { P.decl = true; P.cats = ["GAMBLING", "UNCLASSIFIED"]; }
   if (d >= 4) { P.maxLen = 1500; P.synfin = true; P.origin = true; P.cats.push("STREAMING"); }
-  if (d >= 5) { P.dns = "10.0.0.53"; P.cats.push("FORUM"); P.fwd = { 80: "WEB-A", 443: "WEB-B", 22: "BASTION", 53: "DNS" }; }
-  if (d >= 6) { P.sigs = ["DROP TABLE", "<script", "../"]; P.asns = [66666]; P.cats.push("MISSING"); P.fwd[443] = "WEB-C"; }
-  if (d >= 7) { P.minTtl = 10; P.ttlNote = " It has come too far."; P.cats.push("NEWS"); P.quar = ["10.66.0.0/16"]; P.fwd[22] = "PIT"; }
+  if (d >= 5) {
+    P.services.push({ name: "dns", proto: "UDP", ports: [53], dst: "10.0.0.53" });
+    P.cats.push("FORUM");
+    P.fwd = { "TCP/80": "WEB-A", "TCP/443": "WEB-B", "TCP/22": "BASTION", "UDP/53": "DNS" };
+  }
+  if (d >= 6) { P.sigs = ["DROP TABLE", "<script", "../"]; P.asns = [66666]; P.cats.push("MISSING"); P.fwd["TCP/443"] = "WEB-C"; }
+  if (d >= 7) { P.minTtl = 10; P.ttlNote = " It has come too far."; P.cats.push("NEWS"); P.quar = ["10.66.0.0/16"]; P.fwd["TCP/22"] = "PIT"; }
   return P;
 }
 function campaignEndPolicy(d) {
@@ -598,11 +623,14 @@ function campaignEndPolicy(d) {
   if (d === 6) P.quar = ["10.66.0.0/16"];
   return P;
 }
+const svcText = s => s.web
+  ? `ALLOW web traffic (TCP ${s.ports.join(" or ")}).`
+  : `ALLOW ${s.proto} ${s.ports.join(" or ")}${s.src ? ` only from ${s.src}` : ""}${s.dst ? ` only to ${s.dst}` : ""}.`;
 function ruleList(P) {
-  const L = [["web", "ALLOW web traffic (TCP 80 or 443)."]];
+  const L = [];
+  P.services.filter(s => s.web).forEach(s => L.push(["svc:" + s.name, svcText(s)]));
   if (P.quar.length) L.push(["quar", `DENY all traffic from ${P.quar.join(" and ")}.`]);
-  if (P.ssh) L.push(["ssh", `ALLOW TCP 22 only from ${P.ssh}.`]);
-  if (P.dns) L.push(["dns", `ALLOW UDP 53 only to ${P.dns}.`]);
+  otherSvcs(P).forEach(s => L.push(["svc:" + s.name, svcText(s)]));
   if (P.decl) { L.push(["decl", "DENY web traffic with no declaration."]); L.push(["cat", "DENY web traffic in a BLOCKED category."]); }
   if (P.origin) L.push(["origin", "DENY if declared DOMAIN ≠ payload Origin."]);
   if (P.maxLen) L.push(["len", `DENY requests over ${P.maxLen} bytes.`]);
@@ -623,8 +651,8 @@ function diffPolicy(A, B) {
   ruleList(B).forEach(r => { if (!at.has(r.text)) out.push({ t: `${r.id}: ${r.text}` }); });
   B.cats.filter(c => !A.cats.includes(c)).forEach(c => out.push({ t: `BLOCKED: ${CATS[c].name}`, cls: "blk" }));
   A.cats.filter(c => !B.cats.includes(c)).forEach(c => out.push({ t: `UNBLOCKED: ${CATS[c].name}` }));
-  if (B.fwd) FWD_PORTS.forEach(([pr, port]) => {
-    if (!A.fwd || A.fwd[port] !== B.fwd[port]) out.push({ t: `FORWARD ${pr} ${port} → ${B.fwd[port]}` });
+  fwdKeys(B).forEach(k => {
+    if (!A.fwd || A.fwd[k] !== B.fwd[k]) out.push({ t: `FORWARD ${k.replace("/", " ")} → ${B.fwd[k]}` });
   });
   return out;
 }
@@ -689,23 +717,108 @@ const DAYS = [
 ];
 
 /* =========================================================
-   ENDLESS MODE CONTENT
+   ENDLESS MODE
+   Every day a brand-new policy is generated. Day 1 is two
+   rules; each day adds more, with random subnets, ports,
+   services, hosts and forwarding.
    ========================================================= */
-const QUAR_POOL = ["10.66.6.0/24", "10.66.0.0/16", "172.16.13.0/24", "10.13.37.0/24", "172.20.0.0/16", "10.99.0.0/16"];
-const SSH_POOL = ["192.168.1.0/24", "192.168.4.0/24", "192.168.7.0/24", "192.168.9.0/24"];
-const ASN_POOL = [66666, 64999, 65013, 64666];
 const SIG_POOL = ["DROP TABLE", "<script", "../", "UNION SELECT", "/etc/shadow", "eval(", "cmd.exe", "rm -rf", "<iframe", "wget http"];
+const HOST_POOL = ["WEB-A", "WEB-B", "WEB-C", "MAIL", "VAULT", "PIT", "ECHO", "LANTERN", "CELLAR", "ATTIC", "WARD-7", "NURSERY", "CHAPEL", "WELL"];
+const SVC_T = [
+  { name: "ssh", proto: "TCP", ports: [[22], [2222], [22, 2222]], restrict: "src" },
+  { name: "dns", proto: "UDP", ports: [[53], [5353]], restrict: "dst" },
+  { name: "mail", proto: "TCP", ports: [[25], [587], [25, 587]], restrict: "src" },
+  { name: "ntp", proto: "UDP", ports: [[123]], restrict: "dst" },
+  { name: "rdp", proto: "TCP", ports: [[3389], [3390]], restrict: "src" },
+  { name: "game", proto: "UDP", ports: [[27015], [7777]], restrict: null },
+  { name: "vpn", proto: "UDP", ports: [[1194], [51820]], restrict: "src" }
+];
+const WEB_PORTS = [[80, 443], [8080, 443], [80, 8443], [80, 443, 8080], [8000, 443], [80, 8888], [443], [81, 443]];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function sample(a, k) { const c = a.slice(), o = []; while (o.length < k && c.length) o.push(c.splice(Math.floor(Math.random() * c.length), 1)[0]); return o; }
+function randNet() {
+  return pickM([
+    () => `10.${rint(2, 250)}.${rint(0, 255)}.0/24`,
+    () => `172.${rint(16, 31)}.${rint(0, 255)}.0/24`,
+    () => `192.168.${rint(0, 255)}.0/24`,
+    () => `10.${rint(2, 250)}.0.0/16`
+  ])();
+}
+function makeSvc(t) {
+  const s = { name: t.name, proto: t.proto, ports: pickM(t.ports).slice() };
+  if (t.restrict === "src") s.src = `${pickM(["192.168", "10." + rint(2, 250), "172." + rint(16, 31)])}.${rint(0, 255)}.0/24`;
+  if (t.restrict === "dst") s.dst = `10.0.${rint(1, 9)}.${rint(2, 250)}`;
+  return s;
+}
+// each feature can be added to a policy, or re-rolled if already there
+const FEATURES = [
+  { id: "svc", min: 2, apply(P, grow) {
+      const have = otherSvcs(P);
+      const unused = SVC_T.filter(t => !have.some(s => s.name === t.name));
+      if (have.length < 3 && unused.length && (grow || !have.length || Math.random() < .5)) P.services.push(makeSvc(pickM(unused)));
+      else if (have.length) { const s = pickM(have); P.services[P.services.indexOf(s)] = makeSvc(SVC_T.find(t => t.name === s.name)); }
+  } },
+  { id: "len", min: 2, apply(P) { P.maxLen = pickM([800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600].filter(x => x !== P.maxLen)); } },
+  { id: "synfin", min: 2, apply(P) { P.synfin = true; } },
+  { id: "filter", min: 2, apply(P) {
+      const pool = Object.keys(CATS).filter(k => !CATS[k].hidden && k !== "UNCLASSIFIED");
+      if (!P.decl) { P.decl = true; P.cats = ["UNCLASSIFIED", ...sample(pool, rint(1, 3))]; return; }
+      const allowed = pool.filter(k => !P.cats.includes(k)), blk = P.cats.filter(c => c !== "UNCLASSIFIED");
+      if (allowed.length > 4 && (Math.random() < .6 || !blk.length)) P.cats.push(pickM(allowed));
+      else { const rm = pickM(blk); P.cats = P.cats.filter(c => c !== rm); }
+  } },
+  { id: "origin", min: 3, can: P => P.decl, apply(P) { P.origin = true; } },
+  { id: "webports", min: 3, apply(P) { const w = webSvc(P); w.ports = pickM(WEB_PORTS.filter(x => x.join() !== w.ports.join())).slice(); } },
+  { id: "sigs", min: 3, apply(P) { P.sigs = sample(SIG_POOL, rint(2, 4)); } },
+  { id: "ttl", min: 3, apply(P) { P.minTtl = pickM([5, 6, 8, 10, 12, 15, 18, 20].filter(x => x !== P.minTtl)); P.ttlNote = ""; } },
+  { id: "fwd", min: 3, apply(P) {
+      if (!P.fwd) { P.fwd = {}; rebuildFwd(P); return; }
+      const k = pickM(Object.keys(P.fwd));
+      P.fwd[k] = pickM(P.hosts.filter(h => h[0] !== P.fwd[k]))[0];
+  } },
+  { id: "asns", min: 4, apply(P) { P.asns = Array.from({ length: rint(1, 2) }, () => rint(64600, 66999)); } },
+  { id: "quar", min: 4, apply(P) { if (P.quar.length < 2 && Math.random() < .6) P.quar.push(randNet()); else P.quar[Math.floor(Math.random() * P.quar.length)] = randNet(); } }
+];
+function genPolicy(n) {
+  const P = blankPolicy();
+  P.hosts = sample(HOST_POOL, Math.min(6, 3 + Math.floor(n / 2))).map(h => [h, `10.${rint(1, 250)}.${rint(0, 255)}.${rint(2, 250)}`]);
+  P.services = [{ name: "web", proto: "TCP", ports: [80, 443], web: true }];
+  P.quar = [randNet()];
+  const cap = { svc: 3 }, used = {};
+  let extra = Math.round((n - 1) * 1.3);
+  while (extra > 0) {
+    const av = FEATURES.filter(f => f.min <= n && (!f.can || f.can(P)) && (used[f.id] || 0) < (cap[f.id] || 1));
+    if (!av.length) break;
+    const f = pickM(av);
+    f.apply(P, true);
+    used[f.id] = (used[f.id] || 0) + 1;
+    extra--;
+  }
+  rebuildFwd(P);
+  return P;
+}
+function amendPolicy(P, n) {
+  const before = JSON.stringify(P);
+  for (let t = 0; t < 12; t++) {
+    const av = FEATURES.filter(f => f.min <= n && (!f.can || f.can(P)));
+    if (!av.length) return;
+    pickM(av).apply(P, false);
+    rebuildFwd(P);
+    if (JSON.stringify(P) !== before) return;
+  }
+}
+
 const E_MEMOS = [
   "Day {n}. You are still here. Interesting.",
   "The automatic systems will return. Eventually.",
-  "I have changed the rules. I do not need to explain why.",
+  "I have rewritten the rules. I do not need to explain why.",
   "Your predecessors lasted fewer days. Do not let that comfort you.",
   "Something counted the queue last night. It got a different number.",
   "Keep going, Aegis. Stopping is also a form of failure.",
   "There is no seventh day anymore.",
   "I have paused your replacement. For now.",
   "The fog is closer today. Work faster.",
-  "Do not read the old policies. They are not true anymore."
+  "Yesterday's policy was a lie. So is this one. Follow it anyway."
 ];
 const E_LOGS = [
   "LOG ????  :: day counter overflow\n         :: continuing anyway",
@@ -887,13 +1000,16 @@ function mutateDomain(dom, r) {
   return opts[Math.floor(r() * opts.length)](dom);
 }
 
+const STRAY = [["TCP", 21], ["TCP", 23], ["TCP", 25], ["TCP", 110], ["TCP", 445], ["TCP", 1433], ["TCP", 3306], ["TCP", 3389], ["TCP", 5900], ["TCP", 6667], ["TCP", 8080], ["TCP", 1337], ["TCP", 22], ["UDP", 53], ["UDP", 69], ["UDP", 161], ["UDP", 1900], ["UDP", 123]];
+const svcMatch = (P, proto, port) => P.services.some(s => s.proto === proto && s.ports.includes(port));
+
 // filler kinds: [kind, weight, available under policy?]
 const FILL = [
   ["web", 7, () => 1], ["web443", 2, () => 1], ["stray", 2, () => 1], ["icmp", 1, () => 1],
-  ["quarantine", 2, P => P.quar.length], ["ssh_admin", 2, P => P.ssh], ["ssh_out", 1, P => P.ssh], ["ssh_near", 1, P => P.ssh],
+  ["quarantine", 2, P => P.quar.length],
+  ["svc_ok", 3, P => otherSvcs(P).length], ["svc_bad", 2, P => otherSvcs(P).length], ["wrongport", 1, P => otherSvcs(P).length],
   ["blockedcat", 3, P => P.decl && P.cats.length], ["nodecl", 1, P => P.decl],
   ["jumbo", 1, P => P.maxLen], ["web_big", 1, P => P.maxLen], ["synfin", 1, P => P.synfin], ["spoof", 2, P => P.origin],
-  ["dns_ok", 2, P => P.dns], ["dns_wrong", 1, P => P.dns],
   ["sig", 2, P => P.sigs], ["sig_near", 1, P => P.sigs], ["observer", 1, P => P.asns.length],
   ["lowttl", 1, P => P.minTtl], ["ttl_edge", 1, P => P.minTtl]
 ];
@@ -907,15 +1023,17 @@ function pickFiller(P, r) {
 function makePacket(kind, r, P) {
   const pick = a => a[Math.floor(r() * a.length)];
   const pub = () => pick(PUB) + "." + (2 + Math.floor(r() * 250));
+  const pubAsn = () => 64496 + Math.floor(r() * 16);
   const base = o => Object.assign({
     proto: "TCP", src: pub(), sport: 30000 + Math.floor(r() * 30000), dst: "10.0.0.10", dport: 443,
-    flags: "SYN", len: 60, asn: 64496 + Math.floor(r() * 16), ttl: 40 + Math.floor(r() * 80), data: "", decl: null
+    flags: "SYN", len: 60, asn: pubAsn(), ttl: 40 + Math.floor(r() * 80), data: "", decl: null
   }, o);
   const safe = Object.keys(CATS).filter(k => !CATS[k].hidden && !P.cats.includes(k));
+  const webPorts = webSvc(P).ports;
   const web = (o = {}, cat = null, opt = {}) => {
     const c = cat || pick(safe);
     const dom = pick(CATS[c].domains);
-    const p = base(Object.assign({ dport: pick([80, 443]) }, o));
+    const p = base(Object.assign({ dport: pick(webPorts) }, o));
     if (P.decl && !opt.nodecl) p.decl = { cat: c, domain: dom };
     const withPay = opt.payload !== undefined ? opt.payload : r() < .55;
     if (withPay) {
@@ -925,42 +1043,72 @@ function makePacket(kind, r, P) {
     }
     return p;
   };
-  const sshNet = P.ssh || "192.168.1.0/24";
+  const nearNet = cidr => {
+    const [b, bits] = cidr.split("/"), o = b.split(".");
+    if (+bits >= 24) o[2] = (+o[2] + 1 + Math.floor(r() * 5)) % 256; else o[1] = (+o[1] + 1 + Math.floor(r() * 5)) % 256;
+    o[3] = 2 + Math.floor(r() * 250);
+    return o.join(".");
+  };
+  const nearIp = ip => { const o = ip.split("."); o[3] = Math.max(2, Math.min(254, +o[3] + pick([-2, -1, 1, 2]))); return o.join("."); };
+  const svcBy = name => otherSvcs(P).find(s => s.name === name) || (otherSvcs(P).length ? pick(otherSvcs(P)) : null);
+  const udpFlags = pr => pr === "UDP" ? "" : "SYN";
+  const svcPacket = (s, ok) => {
+    const o = { proto: s.proto, dport: pick(s.ports), flags: udpFlags(s.proto), len: s.proto === "UDP" ? 60 + Math.floor(r() * 60) : 60 };
+    if (s.src) { o.src = randIn(s.src, r); o.asn = 64512; o.ttl = 60 + Math.floor(r() * 4); }
+    if (s.dst) o.dst = s.dst;
+    if (!ok) {
+      if (s.src && (!s.dst || r() < .5)) {
+        if (r() < .5) o.src = nearNet(s.src); else { o.src = pub(); o.asn = pubAsn(); }
+      } else if (s.dst) o.dst = pick(["10.0.0.10", nearIp(s.dst)].filter(x => x !== s.dst)) || "10.0.0.10";
+      else { o.proto = s.proto === "TCP" ? "UDP" : "TCP"; o.flags = udpFlags(o.proto); }
+    }
+    return base(o);
+  };
   const [k, arg] = kind.split(/:(.*)/s);
   switch (k) {
-    case "web443": return web({ dport: 443 }, null, { payload: false });
+    case "web443": return web({}, null, { payload: false });
     case "web": return web();
     case "cat": return web({}, arg);
     case "blockedcat": return web({}, P.cats.includes("UNCLASSIFIED") && r() < .2 ? "UNKNOWN" : pick(P.cats));
     case "unk": return web({}, "UNKNOWN");
     case "nodecl": return web({}, null, { nodecl: true });
     case "spoof": return web({}, null, { payload: true, spoof: true });
-    case "web_big": { const m = P.maxLen || 1500; return web({ dport: 443, flags: "ACK", len: m - Math.floor(r() * 250) }, null, { payload: false }); }
-    case "jumbo": return web({ dport: 443, flags: "ACK", len: (P.maxLen || 1500) + 1 + Math.floor(r() * 5000) }, null, { payload: false });
+    case "web_big": { const m = P.maxLen || 1500; return web({ flags: "ACK", len: m - Math.floor(r() * 250) }, null, { payload: false }); }
+    case "jumbo": return web({ flags: "ACK", len: (P.maxLen || 1500) + 1 + Math.floor(r() * 5000) }, null, { payload: false });
     case "synfin": return web({ flags: "SYN FIN" }, null, { payload: false });
     case "sig": {
       const s = arg || pick(P.sigs || ["DROP TABLE"]);
-      return web({ dport: pick([80, 443]) }, null, { payload: true, body: SIG_BODY[s] || `POST /submit HTTP/1.1\r\n${HDR}\r\ndata=${s}` });
+      return web({}, null, { payload: true, body: SIG_BODY[s] || `POST /submit HTTP/1.1\r\n${HDR}\r\ndata=${s}` });
     }
     case "sig_near": return web({}, null, { payload: true, body: pick(NEAR) });
     case "observer": return web({ asn: P.asns.length ? pick(P.asns) : 66666, ttl: 66 });
-    case "lowttl": return web({ dport: 443, ttl: 1 + Math.floor(r() * ((P.minTtl || 10) - 1)) });
-    case "ttl_edge": return web({ dport: 443, ttl: P.minTtl || 10 });
+    case "lowttl": return web({ ttl: 1 + Math.floor(r() * ((P.minTtl || 10) - 1)) });
+    case "ttl_edge": return web({ ttl: P.minTtl || 10 });
     case "quarantine":
     case "quarantine_wide": {
       const src = k === "quarantine" ? randIn(P.quar.length ? pick(P.quar) : "10.66.6.0/24", r) : "10.66." + pick([12, 42, 99, 7]) + "." + (2 + Math.floor(r() * 250));
-      return r() < .7 ? web({ src, asn: 64666, ttl: 64 }) : base({ src, asn: 64666, ttl: 64, dport: 22 });
+      if (r() < .7 || !otherSvcs(P).length) return web({ src, asn: 64666, ttl: 64 });
+      return Object.assign(svcPacket(pick(otherSvcs(P)), true), { src, asn: 64666 });
     }
-    case "stray": return base({ dport: pick([23, 25, 445, 3389, 6667, 8080, 5900, 1337]) });
+    case "svc_ok": { const s = svcBy(arg); return s ? svcPacket(s, true) : web(); }
+    case "svc_bad": { const s = svcBy(arg); return s ? svcPacket(s, false) : makePacket("stray", r, P); }
+    case "ssh_admin": return makePacket("svc_ok:ssh", r, P);
+    case "ssh_out": case "ssh_near": return makePacket("svc_bad:ssh", r, P);
+    case "dns_ok": return makePacket("svc_ok:dns", r, P);
+    case "dns_wrong": return makePacket("svc_bad:dns", r, P);
+    case "wrongport": {
+      const s = pick(P.services), port = pick(s.ports);
+      const opts = [[s.proto === "TCP" ? "UDP" : "TCP", port], [s.proto, port + 1], [s.proto, Math.max(1, port - 1)]].filter(([pr, pt]) => !svcMatch(P, pr, pt));
+      if (!opts.length) return makePacket("stray", r, P);
+      const [pr, pt] = pick(opts);
+      return base({ proto: pr, dport: pt, flags: udpFlags(pr), src: s.src ? randIn(s.src, r) : pub(), dst: s.dst || "10.0.0.10" });
+    }
+    case "stray": {
+      const opts = STRAY.filter(([pr, pt]) => !svcMatch(P, pr, pt));
+      const [pr, pt] = pick(opts);
+      return base({ proto: pr, dport: pt, flags: udpFlags(pr) });
+    }
     case "icmp": return base({ proto: "ICMP", sport: 0, dport: 0, flags: "ECHO REQ", len: 84 });
-    case "ssh_admin": return base({ src: randIn(sshNet, r), dport: 22, asn: 64512, ttl: 64 });
-    case "ssh_out": return base({ dport: 22 });
-    case "ssh_near": {
-      const o = sshNet.split(".");
-      return base({ src: `${o[0]}.${o[1]}.${(+o[2] + 1 + Math.floor(r() * 5)) % 256}.${2 + Math.floor(r() * 250)}`, dport: 22, asn: 64512, ttl: 63 });
-    }
-    case "dns_ok": return base({ proto: "UDP", flags: "", dst: P.dns || "10.0.0.53", dport: 53, len: 74 });
-    case "dns_wrong": return base({ proto: "UDP", flags: "", dst: pick(["10.0.0.10", "10.0.0.53", "10.0.0.54"].filter(x => x !== P.dns)), dport: 53, len: 74 });
     case "ghost": return { proto: "UDP", src: "0.0.0.0", sport: 0, dst: "10.0.0.10", dport: 0, flags: "", len: 28 + arg.length, asn: 0, ttl: 0, data: arg, decl: null, ghost: true };
     case "replacement": return {
       proto: "TCP", src: "10.0.0.1", sport: 1, dst: "10.0.0.10", dport: 443, flags: "PSH ACK", len: 1420, asn: 0, ttl: 64,
@@ -1001,45 +1149,18 @@ function judge(p) {
   if (P.sigs && P.sigs.some(s => (p.data || "").toLowerCase().includes(s.toLowerCase()))) return { v: 0, k: "sig" };
   if (P.asns.includes(p.asn)) return { v: 0, k: "asn" };
   if (P.minTtl && p.ttl < P.minTtl) return { v: 0, k: "ttl" };
-  if (p.proto === "TCP" && (p.dport === 80 || p.dport === 443)) {
-    if (P.decl) {
-      if (!p.decl) return { v: 0, k: "decl" };
-      const cat = CATS[p.decl.cat].hidden ? "UNCLASSIFIED" : p.decl.cat;
-      if (P.cats.includes(cat)) return { v: 0, k: "cat" };
-      const o = originOf(p);
-      if (P.origin && o && o !== p.decl.domain) return { v: 0, k: "origin" };
-    }
-    return { v: 1, k: "web" };
+  const s = P.services.find(s => s.proto === p.proto && s.ports.includes(p.dport) && (!s.src || inCidr(p.src, s.src)) && (!s.dst || p.dst === s.dst));
+  if (!s) return { v: 0, k: "default" };
+  if (s.web && P.decl) {
+    if (!p.decl) return { v: 0, k: "decl" };
+    const cat = CATS[p.decl.cat].hidden ? "UNCLASSIFIED" : p.decl.cat;
+    if (P.cats.includes(cat)) return { v: 0, k: "cat" };
+    const o = originOf(p);
+    if (P.origin && o && o !== p.decl.domain) return { v: 0, k: "origin" };
   }
-  if (P.ssh && p.proto === "TCP" && p.dport === 22 && inCidr(p.src, P.ssh)) return { v: 1, k: "ssh" };
-  if (P.dns && p.proto === "UDP" && p.dport === 53 && p.dst === P.dns) return { v: 1, k: "dns" };
-  return { v: 0, k: "default" };
+  return { v: 1, k: "svc:" + s.name };
 }
-const routeFor = p => p.P.fwd ? p.P.fwd[p.dport] : null;
-
-/* endless: one random policy change */
-function mutatePolicy(P) {
-  const M = [
-    () => { const c = pickM(QUAR_POOL.filter(x => !P.quar.includes(x))); if (P.quar.length >= 2 || Math.random() < .5) P.quar[Math.floor(Math.random() * P.quar.length)] = c; else P.quar.push(c); },
-    () => { P.ssh = pickM(SSH_POOL.filter(s => s !== P.ssh)); },
-    () => { P.dns = P.dns === "10.0.0.53" ? "10.0.0.54" : "10.0.0.53"; },
-    () => { P.maxLen = pickM([900, 1000, 1200, 1400, 1500].filter(x => x !== P.maxLen)); },
-    () => { P.minTtl = pickM([5, 8, 10, 12, 16, 20].filter(x => x !== P.minTtl)); P.ttlNote = ""; },
-    () => { const a = pickM(ASN_POOL.filter(x => !P.asns.includes(x))); if (P.asns.length >= 2 || Math.random() < .5) P.asns[Math.floor(Math.random() * P.asns.length)] = a; else P.asns.push(a); },
-    () => { P.sigs[Math.floor(Math.random() * P.sigs.length)] = pickM(SIG_POOL.filter(s => !P.sigs.includes(s))); },
-    () => {
-      const allowed = Object.keys(CATS).filter(k => !CATS[k].hidden && !P.cats.includes(k));
-      const unblockable = P.cats.filter(c => c !== "UNCLASSIFIED");
-      if (allowed.length > 4 && (Math.random() < .55 || !unblockable.length)) P.cats.push(pickM(allowed));
-      else { const rm = pickM(unblockable); P.cats = P.cats.filter(c => c !== rm); }
-    },
-    () => {
-      const port = pickM([80, 443, 22]);
-      P.fwd[port] = port === 22 ? (P.fwd[22] === "PIT" ? "BASTION" : "PIT") : pickM(["WEB-A", "WEB-B", "WEB-C"].filter(h => h !== P.fwd[port]));
-    }
-  ];
-  pickM(M)();
-}
+const routeFor = p => p.P.fwd ? (p.P.fwd[fwdKey(p.proto, p.dport)] || null) : null;
 
 /* =========================================================
    SPRITES
@@ -1237,7 +1358,7 @@ function begin() { $("boot").classList.remove("show"); startDay(); }
 function startEndless() {
   mode = "endless"; eday = 1; seen = 0; correct = 0;
   tuts = { basic: true, filter: true, fwd: true };
-  prevPolicy = campaignEndPolicy(7);
+  prevPolicy = null;
   setInteg(100);
   $("endScr").classList.remove("show");
   startDay();
@@ -1254,15 +1375,17 @@ function renderPolicy(P, ref) {
   $("blocked").innerHTML = P.cats.length
     ? `<b>BLOCKED CATEGORIES</b>${P.cats.map(c => `<span class="${ref && !ref.cats.includes(c) ? "new" : ""}">${CATS[c].name}</span>`).join(" · ")}`
     : "";
+  $("prec").textContent = `DENY rules always beat ALLOW rules. If no rule allows it, it does not enter. Web traffic = TCP to port ${webSvc(P).ports.join(" or ")}.`;
   $("guide").style.display = P.decl ? "block" : "none";
   $("fwd").style.display = P.fwd ? "block" : "none";
   if (P.fwd) {
-    $("fwdTable").innerHTML = FWD_PORTS.map(([pr, port]) => {
-      const changed = ref && (!ref.fwd || ref.fwd[port] !== P.fwd[port]);
-      return `<tr class="${changed ? "new" : ""}"><td>${pr} ${port}</td><td>→ ${P.fwd[port]}</td><td class="ip">${HOST_IP[P.fwd[port]]}</td></tr>`;
+    $("fwdTable").innerHTML = fwdKeys(P).map(k => {
+      const changed = ref && (!ref.fwd || ref.fwd[k] !== P.fwd[k]);
+      return `<tr class="${changed ? "new" : ""}"><td>${k.replace("/", " ")}</td><td>→ ${P.fwd[k]}</td><td class="ip">${hostIp(P, P.fwd[k])}</td></tr>`;
     }).join("");
+    $("fwd").style.top = Math.min(612, 786 - $("fwd").offsetHeight) + "px";
   }
-  $("hostList").innerHTML = HOSTS.map(([h, ip], i) => `<button class="host" data-host="${h}"><span>${i + 1} ${h}</span><small>${ip}</small></button>`).join("");
+  $("hostList").innerHTML = P.hosts.map(([h, ip], i) => `<button class="host" data-host="${h}"><span>${i + 1} ${h}</span><small>${ip}</small></button>`).join("");
   $("hostList").querySelectorAll(".host").forEach(b => b.onclick = () => pickRoute(b.dataset.host));
   fitBook();
 }
@@ -1288,13 +1411,11 @@ function startDay() {
     story = D.story; total = QUEUE[day]; memo = D.memo; ev = D.event || null;
     seed = 9001 + day * 77;
   } else {
-    P0 = clone(prevPolicy);
-    const changes = Math.min(4, 1 + Math.floor(eday / 3));
-    for (let i = 0; i < changes; i++) mutatePolicy(P0);
+    P0 = genPolicy(eday);
     story = Math.random() < .5 ? ["ghost:" + pickM(E_GHOSTS)] : [];
-    total = Math.min(30, 18 + 2 * eday);
-    memo = [pickM(E_MEMOS).replace("{n}", eday), "Amendments follow. Read them."];
-    if (eday > 1 && Math.random() < .6) ev = { at: .35 + Math.random() * .3, silent: false, apply: mutatePolicy };
+    total = Math.min(34, 12 + 2 * eday);
+    memo = [pickM(E_MEMOS).replace("{n}", eday), "Yesterday's policy is void. Today's is below. Read all of it."];
+    if (eday >= 3 && Math.random() < Math.min(.85, .2 + .08 * eday)) ev = { at: .3 + Math.random() * .4, silent: false, apply: P => amendPolicy(P, eday) };
     seed = (Date.now() ^ eday * 7919) >>> 0;
   }
   let P1 = null, eventIdx = -1;
@@ -1307,12 +1428,15 @@ function startDay() {
   dayLen = DAY_SECONDS; elapsed = 0; lastSec = -1;
   $("dayNum").textContent = mode === "campaign" ? `${day + 1} / 7` : `${eday} / ∞`;
   updateTimers();
-  renderPolicy(P0, prevPolicy);
+  renderPolicy(P0, mode === "campaign" ? prevPolicy : null);
   updateQueue();
   clearDesk();
   clearTalk();
   $("dcTitle").textContent = mode === "campaign" ? `DAY ${day + 1}` : `ENDLESS · DAY ${eday}`;
-  const diff = diffPolicy(prevPolicy, P0);
+  const diff = mode === "campaign" ? diffPolicy(prevPolicy, P0)
+    : ruleList(P0).map(r => ({ t: `${r.id}: ${r.text}` }))
+        .concat(P0.cats.length ? [{ t: "BLOCKED: " + P0.cats.map(c => CATS[c].name).join(", "), cls: "blk" }] : [])
+        .concat(P0.fwd ? [{ t: `FORWARDING TABLE: ${fwdKeys(P0).length} routes, ${P0.hosts.length} hosts` }] : []);
   $("dcBody").innerHTML = memo.map(t => `<p>${esc(t)}</p>`).join("") +
     (diff.length ? `<ul>${diff.map(d => `<li class="${d.cls || ""}">${esc(d.t)}</li>`).join("")}</ul>` : "") +
     `<p style="font-size:13px;opacity:.7">Queue: ${total} requests · Shift: ${mmss(dayLen)}</p>`;
@@ -1499,7 +1623,8 @@ addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   if (k === "m") return audio.toggle();
   if ($("console").classList.contains("routing")) {
-    if (k >= "1" && k <= String(HOSTS.length)) return pickRoute(HOSTS[+k - 1][0]);
+    const hs = current && current.p.P.hosts;
+    if (hs && k >= "1" && k <= "9" && hs[+k - 1]) return pickRoute(hs[+k - 1][0]);
     if (k === "escape" || k === "backspace") return closeRoute();
   }
   if (k === "a") pressAllow();
