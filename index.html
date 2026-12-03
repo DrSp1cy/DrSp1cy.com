@@ -138,7 +138,7 @@
   /* ---------- the computer ---------- */
   #os {
     position: absolute; left: 0; top: 0;
-    width: 560px; height: 415px;
+    width: 560px; height: 433px;
     transform-origin: 0 0;
     overflow: hidden;
     background: #000;
@@ -536,7 +536,7 @@
   </div>
 
   <div class="layer" id="desk">
-    <div id="screen" data-box="1664,540,242,182">
+    <div id="screen" data-box="1450,515,256,200">
       <div class="crt">
         <div id="os">
 
@@ -656,13 +656,13 @@
       </div>
       <div class="glass"></div>
     </div>
-    <img src="desk2.png" alt="" id="deskImg" style="position:relative">
-    <img src="computer2.png" alt="" id="closeup" data-box="1564.15,508.47,473.64,266.42">
-    <div id="screenGlow" data-box="1590,470,400,330"></div>
-    <div class="hot" id="screenHit" data-box="1664,540,242,182"></div>
-    <div class="hot" id="tower" data-box="1945,522,185,288"></div>
-    <div class="led" id="ledMon" data-box="1868,740,9,9"></div>
-    <div class="led" id="ledTower" data-box="2091,694,9,9"></div>
+    <img src="desk3.png" alt="" id="deskImg" style="position:relative">
+    <img src="monitor3.webp" alt="" id="closeup" data-box="1316,465.9,649.3,365.3">
+    <div id="screenGlow" data-box="1390,430,380,370"></div>
+    <div class="hot" id="screenHit" data-box="1450,515,256,200"></div>
+    <div class="hot" id="tower" data-box="1755,505,170,305"></div>
+    <div class="led" id="ledMon" data-box="1677,736,8,8"></div>
+    <div class="led" id="ledTower" data-box="1874,681,8,8"></div>
   </div>
 </div>
 
@@ -672,7 +672,7 @@
 
 <script>
 const WORLD_W = 3200, WORLD_H = 1080;
-const START_X = () => (innerWidth / Math.max(innerHeight / 1080, innerWidth / 3200) < 1200 ? 1790 : 1690);
+const START_X = () => (innerWidth / Math.max(innerHeight / 1080, innerWidth / 3200) < 1200 ? 1660 : 1620);
 const PARALLAX = 0.86;
 const OS_W = 560;
 const SAVE_KEY = "ds-screen";
@@ -690,8 +690,8 @@ closeup.addEventListener("load", () => {
   if (zoomed) document.body.classList.add("close");
 });
 const SCREEN_BOX = screenEl.dataset.box.split(",").map(Number);
-const QUAD = { tl: [1670, 544], tr: [1902, 542.5], bl: [1667, 714.5] };
-const OS_H = 415;
+const QUAD = { tl: [1454, 519], tr: [1701.5, 519], bl: [1454, 710.5] };
+const OS_H = 433;
 
 let s = 1, viewW = 0, viewH = 0, maxCam = 0, topOff = 0;
 let cam = 0, target = 0;
@@ -1058,7 +1058,7 @@ const OS = (() => {
       tb.setPointerCapture(e.pointerId);
       const mv = ev => {
         el.style.left = Math.max(-w + 40, Math.min(OS_W - 40, sx + (ev.clientX - x0) / k)) + "px";
-        el.style.top = Math.max(0, Math.min(415 - 26 - 23, sy + (ev.clientY - y0) / k)) + "px";
+        el.style.top = Math.max(0, Math.min(433 - 26 - 23, sy + (ev.clientY - y0) / k)) + "px";
       };
       const up = () => { tb.removeEventListener("pointermove", mv); tb.removeEventListener("pointerup", up); tb.removeEventListener("pointercancel", up); };
       tb.addEventListener("pointermove", mv);
@@ -1156,7 +1156,7 @@ function zoomIn(instant) {
   const t = ++zt;
   if (instant) scene.style.transition = "none";
   const r = screenEl.getBoundingClientRect();
-  const maxMag = closeReady ? 6 : 2.8;
+  const maxMag = closeReady ? 3.8 : 2.8;
   const Z = Math.max(1, Math.min(viewW * .64 / r.width, viewH * .64 / r.height, maxMag / s));
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   scene.style.transform = `translate(${viewW / 2 - cx * Z}px, ${viewH / 2 - cy * Z}px) scale(${Z})`;
