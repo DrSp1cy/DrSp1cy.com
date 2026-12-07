@@ -100,8 +100,11 @@
     pointer-events: none;
     background: #2b2a25;
     box-shadow: 0 0 0 1px rgba(0,0,0,.35);
-    transition: background .2s, box-shadow .2s;
+    left: var(--x); top: var(--y);
+    transition: background .2s, box-shadow .2s, left .55s ease, top .55s ease;
   }
+  /* the close-up art draws the LEDs a few px away from the room art */
+  body.zoomed.close .led { left: var(--xc); top: var(--yc); }
   .led.on { background: #9dff6b; box-shadow: 0 0 6px 2px rgba(140, 255, 90, .65); }
 
   .vignette {
@@ -134,6 +137,68 @@
     transition: opacity .7s ease;
   }
   #blackout.on { opacity: 1; }
+  #blackout { z-index: 30; }
+
+  /* ---------- the door ---------- */
+  #desk { pointer-events: none; }
+  #desk > #screen, #desk > .hot { pointer-events: auto; }
+  #door {
+    clip-path: polygon(2.3% 0.6%, 97.7% 11.3%, 95.3% 91%, 4.7% 99.4%);
+    transition: background .4s ease, box-shadow .4s ease;
+  }
+  #door:hover, #door:focus-visible {
+    outline: none;
+    background: radial-gradient(ellipse at 40% 55%, rgba(255, 196, 120, .09), rgba(255, 170, 90, .03) 60%, transparent 80%);
+  }
+
+  #travel {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6vh;
+    background: rgba(6, 4, 2, .55);
+    backdrop-filter: blur(10px) brightness(.7);
+    -webkit-backdrop-filter: blur(10px) brightness(.7);
+    opacity: 0; visibility: hidden;
+    transition: opacity .45s ease, visibility 0s .45s;
+    font-family: "Lucida Console", "Courier New", monospace;
+    color: #e8dcc6;
+    z-index: 20;
+  }
+  #travel.open { opacity: 1; visibility: visible; transition: opacity .45s ease, visibility 0s; }
+  #travel h2 {
+    font-weight: normal; font-size: 13px; letter-spacing: .5em; text-transform: lowercase;
+    color: rgba(232, 220, 198, .55);
+    padding-left: .5em;
+  }
+  #travel .places { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(24px, 6vw, 72px); max-width: 90vw; }
+  .place {
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    background: none; border: 0; color: inherit; font: inherit; cursor: pointer;
+    animation: bob 4.2s ease-in-out infinite;
+    animation-delay: calc(var(--i) * -1.3s);
+  }
+  @keyframes bob { 0%, 100% { transform: translateY(-5px); } 50% { transform: translateY(5px); } }
+  .place .sym {
+    width: 92px; height: 92px; border-radius: 50%;
+    display: grid; place-items: center;
+    border: 1px solid rgba(232, 220, 198, .22);
+    background: radial-gradient(circle at 50% 40%, rgba(255, 190, 120, .1), rgba(0, 0, 0, .35) 70%);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, .55);
+    transition: border-color .25s, box-shadow .25s, transform .25s;
+  }
+  .place svg { width: 46px; height: 46px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .place span { font-size: 12px; letter-spacing: .25em; text-transform: lowercase; opacity: .75; transition: opacity .25s; }
+  .place:hover .sym, .place:focus-visible .sym {
+    border-color: rgba(255, 200, 140, .6);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, .55), 0 0 24px rgba(255, 180, 110, .25);
+    transform: scale(1.06);
+  }
+  .place:focus-visible { outline: none; }
+  .place:hover span, .place:focus-visible span { opacity: 1; }
+  .place.here { cursor: default; }
+  .place.here .sym { border-style: dashed; }
+  .place.here span::after { content: " \00b7 here"; opacity: .5; }
+  @media (prefers-reduced-motion: reduce) { .place { animation: none; } }
 
   /* ---------- the computer ---------- */
   #os {
@@ -548,6 +613,7 @@
   <div class="layer" id="room">
     <img src="background.png" alt="" id="roomImg">
     <div class="lampglow" data-box="420,180,380,460"></div>
+    <div class="hot" id="door" data-box="140,85,215,885" role="button" tabindex="0" aria-label="door"></div>
   </div>
 
   <div class="layer" id="desk">
@@ -678,13 +744,17 @@
     <div id="screenGlow" data-box="1390,430,380,370"></div>
     <div class="hot" id="screenHit" data-box="1450,515,256,200"></div>
     <div class="hot" id="tower" data-box="1755,505,170,305"></div>
-    <div class="led" id="ledMon" data-box="1677,736,8,8"></div>
-    <div class="led" id="ledTower" data-box="1874,681,8,8"></div>
+    <div class="led" id="ledMon" data-led="1681,740,1680.2,739.5"></div>
+    <div class="led" id="ledTower" data-led="1877,687,1875.2,686.3"></div>
   </div>
 </div>
 
 <div class="vignette"></div>
 <div class="grain"></div>
+<div id="travel" aria-hidden="true">
+  <h2>where to?</h2>
+  <div class="places"></div>
+</div>
 <div id="blackout"></div>
 
 <script>
@@ -761,6 +831,16 @@ function layout() {
     el.style.width = w * s + "px";
     el.style.height = h * s + "px";
   });
+  // LEDs: centre on the LED drawn in desk3.png (room) and monitor3.webp (close-up)
+  const LED_D = 8;
+  document.querySelectorAll("[data-led]").forEach(el => {
+    const [x, y, xc, yc] = el.dataset.led.split(",").map(Number);
+    el.style.setProperty("--x", (x - LED_D / 2) * s + "px");
+    el.style.setProperty("--y", (y - LED_D / 2) * s + "px");
+    el.style.setProperty("--xc", (xc - LED_D / 2) * s + "px");
+    el.style.setProperty("--yc", (yc - LED_D / 2) * s + "px");
+    el.style.width = el.style.height = LED_D * s + "px";
+  });
   const P = k => [(QUAD[k][0] - SCREEN_BOX[0]) * s, (QUAD[k][1] - SCREEN_BOX[1]) * s];
   const [x0, y0] = P("tl"), [x1, y1] = P("tr"), [x2, y2] = P("bl");
   osEl.style.transform = `matrix(${(x1 - x0) / OS_W},${(y1 - y0) / OS_W},${(x2 - x0) / OS_H},${(y2 - y0) / OS_H},${x0},${y0})`;
@@ -783,7 +863,7 @@ let mouseX = null, lastT = performance.now();
 function tick(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000);
   lastT = now;
-  if (!zoomed && !busy) {
+  if (!zoomed && !busy && !travelOpen) {
     if (mouseX !== null && !drag) {
       const t = mouseX / viewW;
       let v = 0;
@@ -1195,6 +1275,46 @@ screenHit.addEventListener("click", () => {
   zoomIn();
 });
 
+/* ---------- the door: places to go ----------
+   To add a place, add a line here. icon is an SVG path set (24x24 box). */
+const PLACES = [
+  { name: "home", url: "https://drsp1cy.com/", here: true,
+    icon: '<path d="M3 11 L12 3.5 L21 11"/><path d="M5.5 9 V20.5 H18.5 V9"/><path d="M10 20.5 V14.5 H14 V20.5"/>' },
+  { name: "clownville", url: "https://clownville.drsp1cy.com/",
+    icon: '<path d="M12 6 V2 L15.5 3 L12 4"/><path d="M12 6 Q8.5 11 3 13 H21 Q15.5 11 12 6 Z"/><path d="M3 13 q1.5 2 3 0 q1.5 2 3 0 q1.5 2 3 0 q1.5 2 3 0 q1.5 2 3 0 q1.5 2 3 0"/><path d="M4.5 14.5 V21 H19.5 V14.5"/><path d="M10 21 L12 16.5 L14 21"/>' },
+];
+const door = $("#door"), travel = $("#travel");
+let travelOpen = false;
+travel.querySelector(".places").innerHTML = PLACES.map((p, i) =>
+  `<button class="place${p.here ? " here" : ""}" style="--i:${i}" data-i="${i}">` +
+  `<div class="sym"><svg viewBox="0 0 24 24">${p.icon}</svg></div><span>${p.name}</span></button>`).join("");
+function openTravel() {
+  if (window._lastDragMoved || zoomed || busy || travelOpen) return;
+  travelOpen = true; mouseX = null;
+  audio.click();
+  travel.classList.add("open");
+  travel.setAttribute("aria-hidden", "false");
+  setTimeout(() => { if (travelOpen) travel.querySelector(".place:not(.here)")?.focus({ preventScroll: true }); }, 50);
+}
+function closeTravel() {
+  if (!travelOpen) return;
+  travelOpen = false;
+  travel.classList.remove("open");
+  travel.setAttribute("aria-hidden", "true");
+}
+door.addEventListener("click", openTravel);
+door.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openTravel(); } });
+travel.addEventListener("click", e => {
+  const b = e.target.closest(".place");
+  if (!b) { closeTravel(); return; }
+  const p = PLACES[b.dataset.i];
+  if (p.here) { closeTravel(); return; }
+  document.body.classList.add("wait");
+  blackout.classList.add("on");
+  try { sessionStorage.setItem("ds-return", "1"); } catch (e) {}
+  setTimeout(() => { location.href = p.url; }, 750);
+});
+
 const attach = () => osEl.classList.add("live");
 const detach = () => osEl.classList.remove("live");
 
@@ -1248,6 +1368,7 @@ window.addEventListener("click", e => {
   if (zoomed && !busy && !e.target.closest("#os")) zoomOut();
 });
 window.addEventListener("keydown", e => {
+  if (travelOpen) { if (e.key === "Escape") closeTravel(); return; }
   if (OS.key(e)) return;
   if (e.key === "Escape") zoomOut();
 });
@@ -1273,7 +1394,7 @@ window.addEventListener("pointerdown", () => {
 }, { once: true, capture: true });
 
 window.addEventListener("pageshow", e => {
-  if (e.persisted) { blackout.classList.remove("on"); document.body.classList.remove("wait"); }
+  if (e.persisted) { closeTravel(); blackout.classList.remove("on"); document.body.classList.remove("wait"); }
 });
 
 const imgs = [$("#roomImg"), $("#deskImg")];
