@@ -622,7 +622,19 @@
 
 <div id="rotate">AEGIS requires a wider viewport.<br>Rotate your device.</div>
 
-<script>
+<script type="module">
+/* =========================================================
+   ANTI-CHEESE
+   The script runs as a module, so none of the game's variables
+   or functions exist on window: nothing to call from the console.
+   Clicks, keys and drags that a script fakes (isTrusted = false)
+   are swallowed before the game sees them.
+   ========================================================= */
+let synthOK = false;
+for (const t of ["click", "dblclick", "pointerdown", "pointerup", "pointermove", "mousedown", "mouseup", "keydown", "keyup", "touchstart", "touchend"]) {
+  addEventListener(t, e => { if (!e.isTrusted && !synthOK) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+}
+
 /* =========================================================
    CUSTOM SPRITES
    Put images in /denial/sprites/.
@@ -643,7 +655,7 @@ const TICKET_KEY = "clownville-ticket";
    Leave it empty and Master Mode still plays, but runs are
    UNRANKED and no certificate can be issued.
    ========================================================= */
-const CERT_API = "https://aegis-cert.dr5p1cy.workers.dev";
+const CERT_API = "";
 const SAVE_KEY = "aegis-save-v3", UNLOCK_KEY = "aegis-endless", BEST_KEY = "aegis-best", FREE_KEY = "aegis-free";
 const MASTER_SAVE = "aegis-master-save", CERT_KEY_LS = "aegis-certs", PENDING_KEY = "aegis-master-claim";
 
@@ -2764,7 +2776,7 @@ async function claimFlow(pend) {
   const ch = $("endChoices"); ch.innerHTML = "";
   const inp = document.createElement("input");
   inp.className = "certIn"; inp.maxLength = 32; inp.placeholder = "your name"; inp.autocomplete = "off"; inp.spellcheck = false;
-  inp.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") go.click(); });
+  inp.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") go.onclick(); });
   const go = mk("button", "btn amb", "ISSUE CERTIFICATE");
   ch.append(inp, go);
   setTimeout(() => inp.focus(), 50);
@@ -2809,7 +2821,7 @@ function downloadCert(c) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(b);
     a.download = `aegis-master-certificate-${c.id}.png`;
-    document.body.appendChild(a); a.click(); a.remove();
+    document.body.appendChild(a); synthOK = true; try { a.click(); } finally { synthOK = false; } a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }, "image/png");
 }
@@ -3011,6 +3023,28 @@ function tick(now) {
 requestAnimationFrame(tick);
 document.addEventListener("pointerdown", e => { const b = e.target.closest("button"); if (b && !b.classList.contains("vbtn")) audio.click(); });
 console.log("%cAEGIS-V3.0.6 :: you are being observed.", "color:#b3262e;font:15px monospace");
+/* test hook: only exists when the page is opened from your own machine */
+if (["localhost", "127.0.0.1"].includes(location.hostname)) {
+  window.__aegis = {
+    get current() { return current; }, get processing() { return processing; }, get running() { return running; },
+    get tutorial() { return tutorial; }, get tutWait() { return tutorial !== null ? tutSet[tutorial].wait : null; },
+    judge, routeFor, resolveIp, pressAllow, pressDeny, pickRoute, tutorNext, startMaster, showCert,
+    autoplay(on = true) {
+      clearInterval(this._t); if (!on) return;
+      this._t = setInterval(() => {
+        if ($("dayCard").classList.contains("show")) $("dcGo").onclick();
+        if ($("report").classList.contains("show")) $("rpGo").onclick();
+        const w = tutorial !== null ? tutSet[tutorial].wait : null;
+        if (w === "scan" || w === "ok") { tutorNext(w); return; }
+        if (current && !processing && running) {
+          const p = current.p, j = judge(p), r = routeFor(p);
+          if (j.v) { pressAllow(); if (r) pickRoute(r); } else pressDeny();
+        }
+      }, 400);
+    }
+  };
+  console.log("%c[dev] window.__aegis available on localhost. __aegis.autoplay() / __aegis.autoplay(false)", "color:#e0a43c");
+}
 const certParam = new URLSearchParams(location.search).get("cert");
 if (certParam) verifyCert(certParam); else bootSequence();
 </script>
