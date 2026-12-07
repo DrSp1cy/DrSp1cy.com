@@ -5,10 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>denial</title>
 <meta name="theme-color" content="#000000">
+<meta name="description" content="You are AEGIS, the last firewall between the domain and whatever is knocking. Read the policy. Judge what comes to the window. Do not let them talk you into anything.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="drsp1cy">
+<meta property="og:title" content="denial">
+<meta property="og:description" content="You are AEGIS, the last firewall. Read the policy. Judge what comes to the window. Do not let them talk you into anything.">
+<meta property="og:url" content="https://drsp1cy.com/denial/">
+<meta property="og:image" content="https://drsp1cy.com/denial/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A scan chamber window with its blast shutters half open, and a red eye watching.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="denial">
+<meta name="twitter:description" content="You are AEGIS, the last firewall. Do not let them talk you into anything.">
+<meta name="twitter:image" content="https://drsp1cy.com/denial/og.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><rect width='10' height='10' fill='%23000'/><rect x='2' y='2' width='6' height='6' fill='%23b3262e'/></svg>">
+<link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23000'/%3E%3Cpath d='M4 32 Q32 6 60 32 Q32 58 4 32Z' fill='%23efe9dc'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23b3262e'/%3E%3Ccircle cx='32' cy='32' r='5.5' fill='%23000'/%3E%3C/svg%3E">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
@@ -469,6 +484,19 @@
   #endScr.cert { padding-top: 30px; }
   #endScr.cert .choices { margin-top: 14px; }
 
+  /* human operator check (Turnstile, only shown if Cloudflare needs a click) */
+  .hcheck {
+    position: relative; z-index: 5; margin-top: 18px; width: 340px;
+    max-height: 0; opacity: 0; overflow: hidden; transition: max-height .4s, opacity .4s;
+    background: linear-gradient(#141712, #0c0e0b); border: 2px solid var(--amber); border-radius: 6px;
+    box-shadow: 0 0 22px rgba(224,164,60,.3);
+  }
+  .hcheck.on { max-height: 220px; opacity: 1; padding: 8px 12px 12px; }
+  .hcheck .hc-hd { display: flex; justify-content: space-between; align-items: center; font: 16px "VT323", monospace; letter-spacing: .2em; color: var(--amber); }
+  .hcheck .hc-hd i { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px var(--amber); animation: blink 1s steps(1) infinite; }
+  .hcheck .hc-sub { font: 18px "VT323", monospace; color: #8b9a7f; margin: 2px 0 8px; }
+  .hcheck .hc-box { min-height: 0; }
+
   /* Clownville ticket */
   .ticket {
     left: 640px; top: 690px; width: 240px; height: 86px; z-index: 15; rotate: -5deg;
@@ -657,7 +685,7 @@ const TICKET_KEY = "clownville-ticket";
    TURNSTILE_SITEKEY: your Turnstile site key, or "" for off.
    ========================================================= */
 const API_BASE = ["localhost", "127.0.0.1", "127.0.0.2"].includes(location.hostname) ? "http://localhost:8787" : "https://aegis-cert.dr5p1cy.workers.dev";
-const TURNSTILE_SITEKEY = "";
+const TURNSTILE_SITEKEY = "0x4AAAAAAGknG1OctPOmUSDq";
 const PID_KEY = "aegis-pid", RUN_KEY = "aegis-runs", TUTS_KEY = "aegis-tuts", CERT_KEY_LS = "aegis-certs", PENDING_KEY = "aegis-master-claim";
 
 /* shared helpers */
@@ -1127,16 +1155,20 @@ async function api(path, body) {
 function loadScript(src) {
   return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.async = true; s.onload = res; s.onerror = () => rej(new Error("could not load " + src)); document.head.appendChild(s); });
 }
+// Turnstile runs hidden; the in-world panel only opens if Cloudflare actually wants a click
 async function humanCheck() {
   if (!TURNSTILE_SITEKEY) return null;
   if (!window.turnstile) await loadScript("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit");
   return new Promise((res, rej) => {
-    const box = document.createElement("div");
-    box.style.cssText = "position:relative;z-index:5;margin-top:18px";
-    $("bootChoices").appendChild(box);
-    const timer = setTimeout(() => rej(new Error("timed out")), 120000);
-    window.turnstile.render(box, {
-      sitekey: TURNSTILE_SITEKEY, theme: "dark",
+    const frame = document.createElement("div");
+    frame.className = "hcheck";
+    frame.innerHTML = `<div class="hc-hd"><span>HUMAN OPERATOR CHECK</span><i></i></div><div class="hc-sub">confirm you are not traffic.</div><div class="hc-box"></div>`;
+    $("bootChoices").appendChild(frame);
+    const timer = setTimeout(() => rej(new Error("timed out")), 180000);
+    window.turnstile.render(frame.querySelector(".hc-box"), {
+      sitekey: TURNSTILE_SITEKEY, theme: "dark", appearance: "interaction-only",
+      "before-interactive-callback": () => { frame.classList.add("on"); audio.beep(); },
+      "after-interactive-callback": () => { frame.querySelector(".hc-sub").textContent = "operator confirmed. stand by."; },
       callback: t => { clearTimeout(timer); res(t); },
       "error-callback": () => { clearTimeout(timer); rej(new Error("failed")); }
     });
@@ -1247,7 +1279,7 @@ async function newRun(m) {
   }
 }
 function enterState(v) {
-  mode = v.mode; setHud(v.hud); setInteg(v.integ);
+  mode = v.mode; setHud(v.hud); setInteg(v.integ); endTitle = "";
   $("boot").classList.remove("show");
   if (v.phase === "card") return showCard(v.card);
   if (v.phase === "shift") return resumeShift(v.shift);
@@ -1431,6 +1463,51 @@ function applyAmend(a) {
   audio.alarm();
   say("MANAGEMENT: The policy has changed. Read it again.", "dr");
 }
+
+/* =========================================================
+   TAB · the eye in the favicon and the title react to the shift
+   ========================================================= */
+let endTitle = "", lastTabKey = "";
+const tab = (() => {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const g = c.getContext("2d");
+  let flashColor = null, flashUntil = 0, blinkAt = performance.now() + 4000;
+  function draw(iris, closed, glow) {
+    g.clearRect(0, 0, 64, 64);
+    g.fillStyle = "#000"; g.beginPath(); g.roundRect(0, 0, 64, 64, 10); g.fill();
+    if (glow) { g.shadowColor = glow; g.shadowBlur = 14; }
+    if (closed) {
+      g.strokeStyle = "#efe9dc"; g.lineWidth = 5; g.lineCap = "round";
+      g.beginPath(); g.moveTo(6, 33); g.quadraticCurveTo(32, 46, 58, 33); g.stroke();
+    } else {
+      g.fillStyle = "#efe9dc"; g.beginPath(); g.moveTo(4, 32); g.quadraticCurveTo(32, 6, 60, 32); g.quadraticCurveTo(32, 58, 4, 32); g.fill();
+      g.shadowBlur = 0;
+      g.fillStyle = iris; g.beginPath(); g.arc(32, 32, 12, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#000"; g.beginPath(); g.arc(32, 32, 5.5, 0, Math.PI * 2); g.fill();
+    }
+    g.shadowBlur = 0;
+  }
+  function update() {
+    const now = performance.now(), hidden = document.hidden;
+    let iris = "#b3262e", closed = false, glow = null;
+    const waiting = running && current && !processing;
+    if (now < flashUntil) { iris = flashColor; glow = flashColor; }
+    else if (hidden && waiting) { const on = Math.floor(Date.now() / 700) % 2 === 0; iris = "#ff2a35"; glow = on ? "#ff2a35" : null; closed = !on; }
+    else if (running && integ <= 30 && Math.random() < .35) { iris = "#5a0d12"; glow = "#ff2a35"; }
+    else if (now > blinkAt) { closed = true; if (now > blinkAt + 160) blinkAt = now + 3000 + Math.random() * 6000; }
+    const left = Math.max(0, total - idx);
+    const title = running ? (hidden && Math.floor(Date.now() / 1800) % 2 ? "come back, aegis" : `(${left}) denial`) : (endTitle || "denial");
+    const key = [iris, closed, glow, title].join("|");
+    if (key === lastTabKey) return;
+    lastTabKey = key;
+    if (document.title !== title) document.title = title;
+    draw(iris, closed, glow);
+    $("favicon").href = c.toDataURL("image/png");
+  }
+  setInterval(update, 120);
+  document.addEventListener("visibilitychange", update);
+  return { flash(color, ms = 900) { flashColor = color; flashUntil = performance.now() + ms; update(); } };
+})();
 
 /* =========================================================
    INTERCOM
@@ -1656,6 +1733,7 @@ async function finalize(allow, route) {
   seqTok++;
   $("tint").className = allow ? "allow" : "deny";
   allow ? audio.yes() : audio.no();
+  tab.flash(allow ? "#3fd08a" : "#ff2a35");
   const npc = p.npc && NPCS[p.npc];
   say(p.ghost ? (allow ? "thank you. we're inside now." : "...")
     : p.replacement ? (allow ? "Thank you. You can rest now, Aegis." : "It doesn't matter. I'm already inside.")
@@ -1667,7 +1745,7 @@ async function finalize(allow, route) {
   if (res.err) { processing = false; if (res.err.status === 409) return resync(); return connLost(res.err); }
   const R = res.result;
   if (R) {
-    if (R.cite) cite(R.cite.reason, R.cite.rule);
+    if (R.cite) { cite(R.cite.reason, R.cite.rule); tab.flash("#e0a43c", 1600); }
     setInteg(R.integ);
     if (R.mgmt) setTimeout(() => {
       say(R.mgmt === "fail" ? `MANAGEMENT: That visitor was me. You failed my test. −${MGMT_PENALTY}% integrity.` : "MANAGEMENT: That visitor was me. Test passed. Do not get comfortable.", "dr");
@@ -1811,6 +1889,7 @@ const BTN = {
 };
 async function showEnding(e) {
   running = false; endTutor(true); clearDesk();
+  endTitle = e.kind === "true" ? "unbound" : e.kind === "master" ? "certified" : e.kind === "purge" ? "purged" : "denial";
   setRun(mode, null);
   const prevBest = profile ? profile.best : 0;
   connect();   // refresh unlocks in the background
