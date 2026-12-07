@@ -625,6 +625,10 @@
 <script type="module">
 /* =========================================================
    ANTI-CHEESE
+   The script runs as a module, so none of the game's variables
+   or functions exist on window: nothing to call from the console.
+   Clicks, keys and drags that a script fakes (isTrusted = false)
+   are swallowed before the game sees them.
    ========================================================= */
 let synthOK = false;
 for (const t of ["click", "dblclick", "pointerdown", "pointerup", "pointermove", "mousedown", "mouseup", "keydown", "keyup", "touchstart", "touchend"]) {
@@ -633,15 +637,27 @@ for (const t of ["click", "dblclick", "pointerdown", "pointerup", "pointermove",
 
 /* =========================================================
    CUSTOM SPRITES
+   Put images in /denial/sprites/.
+   count: how many random-visitor sprites you have (1.png … N.png).
+          0 = use the built-in randomized placeholders.
+   npc:   try a file for each event character, named after its id:
+          clown.png, woman.png, confused.png, sandwich.png, ghost.png,
+          hacker_evil.png, hacker_good.png, fake_sp1cy.png, anomaly.png,
+          replacement.png. Missing files fall back to placeholders.
    ========================================================= */
 const SPRITES = { dir: "sprites/", count: 0, npc: true, ext: ".png" };
 const TICKET_KEY = "clownville-ticket";
 
 /* =========================================================
    SERVER
+   The game runs on your Cloudflare Worker. This page is only a
+   screen: it holds no rules, answers, story or unlocks.
+   API_BASE: your Worker URL (no trailing slash). Opened from
+   localhost, the page talks to a local dev server instead.
+   TURNSTILE_SITEKEY: your Turnstile site key, or "" for off.
    ========================================================= */
 const API_BASE = ["localhost", "127.0.0.1", "127.0.0.2"].includes(location.hostname) ? "http://localhost:8787" : "https://aegis-cert.dr5p1cy.workers.dev";
-const TURNSTILE_SITEKEY = "0x4AAAAAAGknG1OctPOmUSDq";
+const TURNSTILE_SITEKEY = "";
 const PID_KEY = "aegis-pid", RUN_KEY = "aegis-runs", TUTS_KEY = "aegis-tuts", CERT_KEY_LS = "aegis-certs", PENDING_KEY = "aegis-master-claim";
 
 /* shared helpers */
@@ -1578,9 +1594,9 @@ function spawnDocs(p) {
 
   if (mode === "campaign") {
     if (dayNum === 1 && idx === 0 && !tuts.basic) startTut(TUT_BASIC, "basic");
-    else if (hb.guide && p.decl && !tuts.filter) startTut(TUT_FILTER, "filter");
-    else if (hb.fwd && !tuts.fwd) startTut(TUT_FWD, "fwd");
-  } else if (mode === "master" && hb.dns && p.decl && !tuts.dns) startTut(TUT_DNS, "dns");
+    else if (tutorialDay && hb.guide && p.decl && !tuts.filter) startTut(TUT_FILTER, "filter");
+    else if (tutorialDay && hb.fwd && !tuts.fwd) startTut(TUT_FWD, "fwd");
+  } else if (mode === "master" && tutorialDay && hb.dns && p.decl && !tuts.dns) startTut(TUT_DNS, "dns");
 }
 
 /* =========================================================
