@@ -314,7 +314,7 @@ const cv = document.getElementById("ascii"), g = cv.getContext("2d");
 const probe = document.createElement("canvas"), pg = probe.getContext("2d", { willReadFrequently: true });
 const RAMP = ["", "·", "♩", "♪", "♫", "♬"];          // dark → bright
 const CELL = 11;                                      // css px per character
-let cols = 0, rows = 0;
+let cols = 0, rows = 0, box = null;
 
 function reward(r) {
   if (won) return;
@@ -346,12 +346,14 @@ function begin() {
   if (begun) return;
   begun = true;
   fit(); addEventListener("resize", fit);
+  const S = Math.min(innerWidth * 1.05, innerHeight * 1.15);
+  box = { s: S, cx: innerWidth / 2, y: innerHeight * .44 - S / 2 };
   document.body.classList.add("won");
   requestAnimationFrame(() => {                      // the apple swells into a window
     film.classList.add("grow");
     film.style.setProperty("--ax", innerWidth / 2 + "px");
     film.style.setProperty("--ay", innerHeight * .44 + "px");
-    film.style.setProperty("--as", Math.min(innerWidth * 1.05, innerHeight * 1.15) + "px");
+    film.style.setProperty("--as", box.s + "px");
   });
   const p = document.getElementById("piano").getBoundingClientRect();
   document.getElementById("piano").style.transform = `translateY(${innerHeight - p.bottom + p.height * .45}px)`;
@@ -373,11 +375,11 @@ const whites = [], allKeys = Object.keys(keyEl).map(Number).sort((a, b) => a - b
 function draw() {
   if (!begun) return;
   if (vid.readyState >= 2 && vid.videoWidth) {
-    // cover the screen with the frame, keeping its shape
-    const vr = vid.videoWidth / vid.videoHeight, sr = cols / (rows * 1.25);
-    let sw = vid.videoWidth, sh = vid.videoHeight, sx = 0, sy = 0;
-    if (vr > sr) { sw = sh * sr; sx = (vid.videoWidth - sw) / 2; } else { sh = sw / sr; sy = (vid.videoHeight - sh) / 2; }
-    pg.drawImage(vid, sx, sy, sw, sh, 0, 0, cols, rows);
+    // fit the whole frame height into the apple window (sides that fall outside are cropped)
+    const th = box.s, tw = th * vid.videoWidth / vid.videoHeight;
+    const ch = CELL * 1.25;
+    pg.fillStyle = "#000"; pg.fillRect(0, 0, cols, rows);
+    pg.drawImage(vid, (box.cx - tw / 2) / CELL, box.y / ch, tw / CELL, th / ch);
     const px = pg.getImageData(0, 0, cols, rows).data;
     g.clearRect(0, 0, innerWidth, innerHeight);
     g.fillStyle = "#000"; g.fillRect(0, 0, innerWidth, innerHeight);
@@ -388,10 +390,10 @@ function draw() {
       const ch = RAMP[Math.min(RAMP.length - 1, Math.floor(v * RAMP.length))];
       if (ch) g.fillText(ch, x * CELL + CELL / 2, y * CELL * 1.25 + CELL * .6);
     }
-    // the bottom of the frame plays the keys: a key is down where the picture is dark
-    const y = rows - 2;
+    // the bottom of the picture plays the keys: a key is down where the picture is dark
+    const y = Math.max(0, Math.min(rows - 1, Math.floor((box.y + box.s) / (CELL * 1.25)) - 2));
     allKeys.forEach((m, i) => {
-      const x = Math.floor((i + .5) / allKeys.length * cols);
+      const x = Math.max(0, Math.min(cols - 1, Math.floor((box.cx - box.s / 2 + (i + .5) / allKeys.length * box.s) / CELL)));
       const dark = px[(y * cols + x) * 4] < 90;
       keyEl[m].classList.toggle("auto", dark); keyEl[m].classList.toggle("down", dark);
     });
