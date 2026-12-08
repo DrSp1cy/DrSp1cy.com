@@ -7,6 +7,9 @@
 <meta name="theme-color" content="#0b0a09">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23000'/><ellipse cx='50' cy='50' rx='34' ry='20' fill='%23efe9dc'/><circle cx='50' cy='50' r='13' fill='%23b3262e'/><circle cx='50' cy='50' r='6' fill='%23000'/></svg>">
 <style>
+  @property --as { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @property --ax { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @property --ay { syntax: "<length>"; inherits: false; initial-value: 0px; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
   body {
@@ -71,13 +74,35 @@
   #bar button:hover, #bar button:focus-visible { color: #cfc8bb; border-color: #6f685d; }
   #bar button:disabled { opacity: .4; cursor: default; }
   #trail { font: 12px ui-monospace, Menlo, monospace; letter-spacing: .1em; min-width: 12ch; color: #5a544b; }
-  #submit { display: none; }
-  body.armed #submit { display: inline-block; }
-  #submit.no { animation: no .35s; }
-  @keyframes no { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-
-  #white { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 2s; }
-  #white.on { opacity: 1; }
+  /* ---------- the reward ----------
+     the apple swells into a window and the video plays only inside its silhouette */
+  #film {
+    position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none;
+    opacity: 0; transition: opacity 1.2s;
+    --ax: 50vw; --ay: 30vh; --as: 0px;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M98 62 C76 46 34 52 30 100 C27 140 52 178 78 180 C90 181 94 175 101 176 C110 177 114 184 126 182 C152 176 174 140 170 98 C166 56 124 46 98 62 Z M99 62 C97 50 92 40 84 30 L90 27 C99 38 104 50 105 62 Z M92 44 C78 46 64 56 60 74 C58 82 60 88 62 92 C70 80 84 66 92 44 Z'/%3E%3C/svg%3E") no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M98 62 C76 46 34 52 30 100 C27 140 52 178 78 180 C90 181 94 175 101 176 C110 177 114 184 126 182 C152 176 174 140 170 98 C166 56 124 46 98 62 Z M99 62 C97 50 92 40 84 30 L90 27 C99 38 104 50 105 62 Z M92 44 C78 46 64 56 60 74 C58 82 60 88 62 92 C70 80 84 66 92 44 Z'/%3E%3C/svg%3E") no-repeat;
+    -webkit-mask-size: var(--as) var(--as); mask-size: var(--as) var(--as);
+    -webkit-mask-position: calc(var(--ax) - var(--as) / 2) calc(var(--ay) - var(--as) / 2);
+    mask-position: calc(var(--ax) - var(--as) / 2) calc(var(--ay) - var(--as) / 2);
+  }
+  #film.grow { transition: opacity 1.2s, --as 7s cubic-bezier(.5,0,.2,1), --ax 7s cubic-bezier(.5,0,.2,1), --ay 7s cubic-bezier(.5,0,.2,1); }
+  #ascii { position: absolute; inset: 0; width: 100%; height: 100%; }
+  body.won #film { opacity: 1; }
+  #clue, #title, #bar { transition: opacity 1.5s; }
+  body.won #clue, body.won #title, body.won #bar { opacity: 0; pointer-events: none; }
+  #stage { position: relative; z-index: 2; }
+  #piano { transition: transform 3s cubic-bezier(.5,0,.2,1); }
+  body.won #piano { pointer-events: none; }
+  .key.auto { transition: background .05s; }
+  .key.w.auto { background: linear-gradient(#cfc6b4, #e2dbcc); }
+  .key.b.auto { background: #000; }
+  #tap {
+    position: fixed; inset: 0; z-index: 3; display: none; align-items: center; justify-content: center;
+    background: none; border: 0; color: #cfc8bb; font: italic 18px Georgia, serif; letter-spacing: .2em; cursor: pointer;
+  }
+  body.tap #tap { display: flex; }
+  body.won #stage { z-index: 2; }
+  #back { z-index: 4; }
   #blackout { position: fixed; inset: 0; background: #000; opacity: 1; pointer-events: none; transition: opacity .9s; }
   body.ready #blackout { opacity: 0; }
 
@@ -116,19 +141,20 @@
   <div id="bar">
     <span id="trail"></span>
     <button id="labelsBtn" type="button">labels</button>
-    <button id="submit" type="button">play it for them</button>
   </div>
 </div>
 
-<div id="white"></div>
+<div id="film"><canvas id="ascii"></canvas></div>
+<video id="vid" playsinline preload="none" style="display:none"></video>
+<button id="tap" type="button">&#9654; play</button>
 <div id="blackout"></div>
 
 <script>
 /* The answer is NOT in this file (the repo is public).
-   The played notes are sent to a private checker; set API once it exists.
-   It should answer { ok: true, url } on a correct sequence. */
-const API = "";
-const TRAIL_MAX = 32;          // how many recent notes are kept and sent
+   The reward is encrypted with a key made from the melody itself, so only playing it
+   unlocks it. Ask Claude to re-lock it if the melody or the video changes. */
+const LOCK = { salt: "6mIl6ptBeoZh48imLtwrpg==", iv: "K85elVEJCDkEQ4j1", ct: "k9vKT7b/VaDrJ8ClUBF6VUh6AMAiKwHE/Aim4ZcNwjEwpizg", n: 12, iter: 200000 };
+const TRAIL_MAX = 32;          // how many recent notes are kept
 
 const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const LOW = 48, HIGH = 84;     // C3 .. C6
@@ -252,35 +278,128 @@ addEventListener("blur", () => Object.keys(keyEl).forEach(m => release(+m)));
 
 document.getElementById("labelsBtn").onclick = () => document.body.classList.toggle("labels");
 
-/* ---------- checking (server side only) ---------- */
-const submit = document.getElementById("submit");
-if (API) document.body.classList.add("armed");
-submit.onclick = async () => {
-  if (!trail.length) return;
-  submit.disabled = true;
+/* ---------- checking: after every note, try to unlock ---------- */
+const b64 = t => Uint8Array.from(atob(t), ch => ch.charCodeAt(0));
+const tried = new Set();
+let won = false, queue = Promise.resolve();
+function steps() {            // any key, any octave, repeats count once
+  const pc = [];
+  trail.forEach(n => { const v = NAMES.indexOf(n.replace(/-?\d+$/, "")); if (pc[pc.length - 1] !== v) pc.push(v); });
+  const st = [];
+  for (let i = 1; i < pc.length; i++) st.push((pc[i] - pc[i - 1] + 12) % 12);
+  return st.slice(-LOCK.n);
+}
+async function tryUnlock() {
+  const st = steps();
+  if (won || st.length < LOCK.n || !window.crypto?.subtle) return;
+  const pw = st.join(",");
+  if (tried.has(pw)) return;
+  tried.add(pw);
   try {
-    const res = await fetch(`${API}/check`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ notes: trail })
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(LOCK.salt), iterations: LOCK.iter, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    const out = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(LOCK.iv) }, key, b64(LOCK.ct));
+    reward(JSON.parse(new TextDecoder().decode(out)));
+  } catch (e) { /* not it */ }
+}
+document.addEventListener("note", () => { queue = queue.then(tryUnlock); });
+
+/* ---------- the reward ----------
+   The video is never shown. Each frame is redrawn as music notes inside an apple-shaped
+   window, and the bottom of the frame plays across the piano keys. */
+const film = document.getElementById("film");
+const vid = document.getElementById("vid");
+const cv = document.getElementById("ascii"), g = cv.getContext("2d");
+const probe = document.createElement("canvas"), pg = probe.getContext("2d", { willReadFrequently: true });
+const RAMP = ["", "·", "♩", "♪", "♫", "♬"];          // dark → bright
+const CELL = 11;                                      // css px per character
+let cols = 0, rows = 0, box = null;
+
+function reward(r) {
+  if (won) return;
+  won = true;
+  Object.keys(keyEl).forEach(m => release(+m));
+  if (out) out.gain.setTargetAtTime(0, ctx.currentTime, .5);
+  // the window starts as the apple in the clue
+  const c = document.getElementById("clue").getBoundingClientRect();
+  film.style.setProperty("--ax", c.left + c.width / 2 + "px");
+  film.style.setProperty("--ay", c.top + c.height / 2 + "px");
+  film.style.setProperty("--as", c.width * .78 + "px");
+  vid.src = r.f;
+  vid.addEventListener("playing", begin);
+  vid.addEventListener("ended", finish);
+  vid.play().catch(() => document.body.classList.add("tap"));   // Safari may want one more tap
+}
+document.getElementById("tap").onclick = () => { document.body.classList.remove("tap"); vid.play(); };
+
+function fit() {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cols = Math.ceil(innerWidth / CELL); rows = Math.ceil(innerHeight / (CELL * 1.25));
+  probe.width = cols; probe.height = rows;
+}
+let begun = false;
+function begin() {
+  document.body.classList.remove("tap");
+  if (begun) return;
+  begun = true;
+  fit(); addEventListener("resize", fit);
+  const S = Math.min(innerWidth * 1.05, innerHeight * 1.15);
+  box = { s: S, cx: innerWidth / 2, y: innerHeight * .44 - S / 2 };
+  document.body.classList.add("won");
+  requestAnimationFrame(() => {                      // the apple swells into a window
+    film.classList.add("grow");
+    film.style.setProperty("--ax", innerWidth / 2 + "px");
+    film.style.setProperty("--ay", innerHeight * .44 + "px");
+    film.style.setProperty("--as", box.s + "px");
+  });
+  const p = document.getElementById("piano").getBoundingClientRect();
+  document.getElementById("piano").style.transform = `translateY(${innerHeight - p.bottom + p.height * .45}px)`;
+  requestAnimationFrame(draw);
+}
+function finish() {                                   // shrink back to the clue and give the piano back
+  film.style.setProperty("--as", "0px");
+  setTimeout(() => {
+    document.body.classList.remove("won");
+    document.getElementById("piano").style.transform = "";
+    Object.values(keyEl).forEach(k => k.classList.remove("auto", "down"));
+    if (out) out.gain.setTargetAtTime(.5, ctx.currentTime, .3);
+    won = false; begun = false; tried.clear(); trail.length = 0; trailEl.textContent = "";
+    film.classList.remove("grow");
+  }, 7000);
+}
+
+const whites = [], allKeys = Object.keys(keyEl).map(Number).sort((a, b) => a - b);
+function draw() {
+  if (!begun) return;
+  if (vid.readyState >= 2 && vid.videoWidth) {
+    // fit the whole frame height into the apple window (sides that fall outside are cropped)
+    const th = box.s, tw = th * vid.videoWidth / vid.videoHeight;
+    const ch = CELL * 1.25;
+    pg.fillStyle = "#000"; pg.fillRect(0, 0, cols, rows);
+    pg.drawImage(vid, (box.cx - tw / 2) / CELL, box.y / ch, tw / CELL, th / ch);
+    const px = pg.getImageData(0, 0, cols, rows).data;
+    g.clearRect(0, 0, innerWidth, innerHeight);
+    g.fillStyle = "#000"; g.fillRect(0, 0, innerWidth, innerHeight);
+    g.font = `${CELL}px ui-monospace, Menlo, monospace`; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = "#efe9dc";
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const v = px[(y * cols + x) * 4] / 255;
+      const ch = RAMP[Math.min(RAMP.length - 1, Math.floor(v * RAMP.length))];
+      if (ch) g.fillText(ch, x * CELL + CELL / 2, y * CELL * 1.25 + CELL * .6);
+    }
+    // the bottom of the picture plays the keys: a key is down where the picture is dark
+    const y = Math.max(0, Math.min(rows - 1, Math.floor((box.y + box.s) / (CELL * 1.25)) - 2));
+    allKeys.forEach((m, i) => {
+      const x = Math.max(0, Math.min(cols - 1, Math.floor((box.cx - box.s / 2 + (i + .5) / allKeys.length * box.s) / CELL)));
+      const dark = px[(y * cols + x) * 4] < 90;
+      keyEl[m].classList.toggle("auto", dark); keyEl[m].classList.toggle("down", dark);
     });
-    const data = await res.json().catch(() => ({}));
-    if (res.status === 429) {
-      setTimeout(() => submit.disabled = false, (data.retryAfter || 30) * 1000);
-      return;
-    }
-    if (data.ok && data.url) {
-      document.getElementById("white").classList.add("on");
-      setTimeout(() => location.href = data.url, 2200);
-      return;
-    }
-    submit.classList.remove("no"); void submit.offsetWidth; submit.classList.add("no");
-    trail.length = 0; trailEl.textContent = "";
-  } catch (e) {
-    submit.classList.remove("no"); void submit.offsetWidth; submit.classList.add("no");
   }
-  submit.disabled = false;
-};
+  requestAnimationFrame(draw);
+}
 
 // matches the homepage: come back zoomed into the screen
 document.getElementById("back").addEventListener("click", () => { try { sessionStorage.setItem("ds-return", "1"); } catch (e) {} });
