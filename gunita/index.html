@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>gunita</title>
+<meta name="theme-color" content="#0b0a09">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23000'/><ellipse cx='50' cy='50' rx='34' ry='20' fill='%23efe9dc'/><circle cx='50' cy='50' r='13' fill='%23b3262e'/><circle cx='50' cy='50' r='6' fill='%23000'/></svg>">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #0b0a09; color: #cfc8bb;
+    font: 14px/1.4 Georgia, "Times New Roman", serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  #back {
+    position: fixed; left: 18px; top: 14px;
+    color: #6f685d; text-decoration: none; font-size: 13px; letter-spacing: .08em;
+  }
+  #back:hover, #back:focus-visible { color: #cfc8bb; }
+
+  /* the stage: Jojo's art goes behind / above the keys */
+  #stage { display: flex; flex-direction: column; align-items: center; gap: 22px; width: min(96vw, 1100px); }
+  #title { font-style: italic; font-size: 22px; letter-spacing: .25em; color: #8d8577; }
+
+  /* ---------- keys ---------- */
+  #piano {
+    --white: calc(min(96vw, 1100px) / 22);
+    position: relative; display: flex;
+    padding: 10px 10px 12px; border-radius: 6px;
+    background: #17130f; box-shadow: 0 20px 60px rgba(0,0,0,.6);
+  }
+  .key { position: relative; cursor: pointer; }
+  .key.w {
+    width: var(--white); height: calc(var(--white) * 5.2);
+    background: linear-gradient(#ece6da, #fbf8f2 85%, #e2dccf);
+    border: 1px solid #2a241d; border-top: 0; border-radius: 0 0 4px 4px;
+  }
+  .key.b {
+    width: calc(var(--white) * .6); height: calc(var(--white) * 3.3);
+    margin: 0 calc(var(--white) * -.3); z-index: 2;
+    background: linear-gradient(#2b2722, #0d0b09 80%, #1d1915);
+    border: 1px solid #000; border-top: 0; border-radius: 0 0 3px 3px;
+  }
+  .key.w.down { background: linear-gradient(#d9d2c4, #ebe5d9); }
+  .key.b.down { background: linear-gradient(#1a1714, #000); }
+  .key span {
+    position: absolute; left: 0; right: 0; bottom: 8px; text-align: center;
+    font: 10px/1 ui-monospace, Menlo, monospace; color: #9a9182; opacity: 0; transition: opacity .2s;
+  }
+  .key.b span { color: #6f685d; bottom: 6px; }
+  body.labels .key span { opacity: 1; }
+
+  /* ---------- below the keys ---------- */
+  #bar { display: flex; align-items: center; gap: 18px; min-height: 28px; font-size: 13px; color: #6f685d; }
+  #bar button {
+    background: none; border: 1px solid #3a342c; color: #8d8577; border-radius: 3px;
+    font: inherit; padding: 4px 12px; cursor: pointer;
+  }
+  #bar button:hover, #bar button:focus-visible { color: #cfc8bb; border-color: #6f685d; }
+  #bar button:disabled { opacity: .4; cursor: default; }
+  #trail { font: 12px ui-monospace, Menlo, monospace; letter-spacing: .1em; min-width: 12ch; color: #5a544b; }
+  #submit { display: none; }
+  body.armed #submit { display: inline-block; }
+  #submit.no { animation: no .35s; }
+  @keyframes no { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+  #white { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 2s; }
+  #white.on { opacity: 1; }
+  #blackout { position: fixed; inset: 0; background: #000; opacity: 1; pointer-events: none; transition: opacity .9s; }
+  body.ready #blackout { opacity: 0; }
+
+  @media (orientation: portrait) and (max-width: 700px) {
+    #piano { --white: calc(96vw / 15); }
+    .key.extra { display: none; }
+  }
+</style>
+</head>
+<body>
+<a id="back" href="../">&larr; back</a>
+
+<div id="stage">
+  <div id="title">gunita</div>
+  <div id="piano" aria-label="piano"></div>
+  <div id="bar">
+    <span id="trail"></span>
+    <button id="labelsBtn" type="button">labels</button>
+    <button id="submit" type="button">play it for them</button>
+  </div>
+</div>
+
+<div id="white"></div>
+<div id="blackout"></div>
+
+<script>
+/* The answer is NOT in this file (the repo is public).
+   The played notes are sent to a private checker; set API once it exists.
+   It should answer { ok: true, url } on a correct sequence. */
+const API = "";
+const TRAIL_MAX = 32;          // how many recent notes are kept and sent
+
+const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const LOW = 48, HIGH = 84;     // C3 .. C6
+// computer keys: two rows, starting at C4
+const KEYMAP = { a: 60, w: 61, s: 62, e: 63, d: 64, f: 65, t: 66, g: 67, y: 68, h: 69, u: 70, j: 71,
+                 k: 72, o: 73, l: 74, p: 75, ";": 76, "'": 77 };
+const noteName = m => NAMES[m % 12] + (Math.floor(m / 12) - 1);
+const freq = m => 440 * Math.pow(2, (m - 69) / 12);
+
+/* ---------- sound (synthesised, no files) ---------- */
+let ctx = null, out = null;
+function audio() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const comp = ctx.createDynamicsCompressor();
+    out = ctx.createGain(); out.gain.value = .5;
+    out.connect(comp); comp.connect(ctx.destination);
+  }
+  if (ctx.state === "suspended") ctx.resume();
+  return ctx;
+}
+const voices = new Map();
+function noteOn(m) {
+  const c = audio(), t = c.currentTime, f = freq(m);
+  const g = c.createGain();
+  const lp = c.createBiquadFilter(); lp.type = "lowpass";
+  lp.frequency.setValueAtTime(Math.min(9000, f * 9), t);
+  lp.frequency.exponentialRampToValueAtTime(Math.max(400, f * 2), t + 1.5);
+  const decay = 3.2 - (m - LOW) / 24;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(.32, t + .006);
+  g.gain.exponentialRampToValueAtTime(.12, t + .25);
+  g.gain.exponentialRampToValueAtTime(.0008, t + decay);
+  const oscs = [[1, "triangle", .9], [2, "sine", .35], [3, "sine", .12], [1.003, "sawtooth", .05]].map(([h, type, v]) => {
+    const o = c.createOscillator(), og = c.createGain();
+    o.type = type; o.frequency.value = f * h; og.gain.value = v;
+    o.connect(og); og.connect(lp); o.start(t); o.stop(t + decay + .1);
+    return o;
+  });
+  lp.connect(g); g.connect(out);
+  noteOff(m);
+  voices.set(m, { g, oscs });
+}
+function noteOff(m) {
+  const v = voices.get(m); if (!v) return;
+  voices.delete(m);
+  const t = ctx.currentTime;
+  v.g.gain.cancelScheduledValues(t);
+  v.g.gain.setValueAtTime(v.g.gain.value, t);
+  v.g.gain.exponentialRampToValueAtTime(.0008, t + .35);
+  v.oscs.forEach(o => { try { o.stop(t + .4); } catch (e) {} });
+}
+
+/* ---------- keys ---------- */
+const piano = document.getElementById("piano");
+const keyEl = {};
+const keyFor = {}; Object.entries(KEYMAP).forEach(([k, m]) => keyFor[m] = k);
+for (let m = LOW; m <= HIGH; m++) {
+  const el = document.createElement("div");
+  const black = NAMES[m % 12].includes("#");
+  el.className = "key " + (black ? "b" : "w") + (m < 60 || m > 79 ? " extra" : "");
+  el.dataset.m = m;
+  el.innerHTML = `<span>${keyFor[m] ? keyFor[m].toUpperCase() : (black ? "" : noteName(m))}</span>`;
+  piano.appendChild(el);
+  keyEl[m] = el;
+}
+
+const trail = [];
+const trailEl = document.getElementById("trail");
+function press(m) {
+  if (keyEl[m].classList.contains("down")) return;
+  keyEl[m].classList.add("down");
+  noteOn(m);
+  trail.push(noteName(m)); if (trail.length > TRAIL_MAX) trail.shift();
+  trailEl.textContent = trail.slice(-6).join(" ");
+  document.dispatchEvent(new CustomEvent("note", { detail: { midi: m, name: noteName(m), trail: trail.slice() } }));
+}
+function release(m) {
+  if (!keyEl[m].classList.contains("down")) return;
+  keyEl[m].classList.remove("down");
+  noteOff(m);
+}
+
+// pointer: press, slide across keys, release
+const held = new Map();   // pointerId -> midi
+piano.addEventListener("pointerdown", e => {
+  const k = e.target.closest(".key"); if (!k) return;
+  e.preventDefault();
+  piano.setPointerCapture?.(e.pointerId);
+  held.set(e.pointerId, +k.dataset.m); press(+k.dataset.m);
+});
+piano.addEventListener("pointermove", e => {
+  if (!held.has(e.pointerId)) return;
+  const k = document.elementFromPoint(e.clientX, e.clientY)?.closest(".key");
+  const m = k ? +k.dataset.m : null, was = held.get(e.pointerId);
+  if (m === was) return;
+  release(was);
+  if (m == null) { held.set(e.pointerId, null); return; }
+  held.set(e.pointerId, m); press(m);
+});
+const up = e => { if (!held.has(e.pointerId)) return; const m = held.get(e.pointerId); held.delete(e.pointerId); if (m != null) release(m); };
+piano.addEventListener("pointerup", up);
+piano.addEventListener("pointercancel", up);
+
+// computer keyboard; Z / X shift the octave
+let shift = 0;
+addEventListener("keydown", e => {
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "z") { shift = Math.max(-12, shift - 12); return; }
+  if (k === "x") { shift = Math.min(12, shift + 12); return; }
+  if (KEYMAP[k] == null) return;
+  const m = KEYMAP[k] + shift; if (m < LOW || m > HIGH) return;
+  e.preventDefault(); press(m);
+});
+addEventListener("keyup", e => {
+  const k = e.key.toLowerCase(); if (KEYMAP[k] == null) return;
+  [-12, 0, 12].forEach(s => { const m = KEYMAP[k] + s; if (keyEl[m] && voices.has(m)) release(m); });
+});
+addEventListener("blur", () => Object.keys(keyEl).forEach(m => release(+m)));
+
+document.getElementById("labelsBtn").onclick = () => document.body.classList.toggle("labels");
+
+/* ---------- checking (server side only) ---------- */
+const submit = document.getElementById("submit");
+if (API) document.body.classList.add("armed");
+submit.onclick = async () => {
+  if (!trail.length) return;
+  submit.disabled = true;
+  try {
+    const res = await fetch(`${API}/check`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ notes: trail })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 429) {
+      setTimeout(() => submit.disabled = false, (data.retryAfter || 30) * 1000);
+      return;
+    }
+    if (data.ok && data.url) {
+      document.getElementById("white").classList.add("on");
+      setTimeout(() => location.href = data.url, 2200);
+      return;
+    }
+    submit.classList.remove("no"); void submit.offsetWidth; submit.classList.add("no");
+    trail.length = 0; trailEl.textContent = "";
+  } catch (e) {
+    submit.classList.remove("no"); void submit.offsetWidth; submit.classList.add("no");
+  }
+  submit.disabled = false;
+};
+
+// matches the homepage: come back zoomed into the screen
+document.getElementById("back").addEventListener("click", () => { try { sessionStorage.setItem("ds-return", "1"); } catch (e) {} });
+requestAnimationFrame(() => document.body.classList.add("ready"));
+</script>
+</body>
+</html>
