@@ -84,6 +84,31 @@
   }
   body.tap #tap { display: flex; }
 
+  /* ---------- loading: the piano stays locked until every sample is in ---------- */
+  #loader {
+    position: fixed; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    background: rgba(8,4,16,.55); transition: opacity .8s; letter-spacing: .25em; font-size: 12px; color: rgba(255,255,255,.75);
+  }
+  #loader .track { width: min(60vw, 360px); height: 3px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; }
+  #loader .fill { height: 100%; width: 0; background: linear-gradient(90deg, #ff2e88, #ffb02e, #00e1c8, #3b5bff); transition: width .25s; box-shadow: 0 0 12px #fff8; }
+  #loader button {
+    display: none; background: none; border: 1px solid rgba(255,255,255,.5); color: #fff; border-radius: 999px;
+    padding: 10px 28px; font: 14px system-ui, sans-serif; letter-spacing: .3em; cursor: pointer; animation: pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse { 50% { box-shadow: 0 0 24px rgba(255,255,255,.35); } }
+  #loader.done .track, #loader.done .msg { display: none; }
+  #loader.done button { display: block; }
+  body.entered #loader { opacity: 0; pointer-events: none; }
+  #piano { transition: opacity .8s, transform .8s; }
+  body:not(.entered) #piano { opacity: .35; transform: translateY(12px); pointer-events: none; }
+
+  /* ---------- Megalovania ---------- */
+  #slash { position: fixed; inset: 0; z-index: 3; pointer-events: none; width: 100%; height: 100%; }
+  body.mega #veil { opacity: .9; transition: opacity .15s; }
+  body.mega #flow { animation-duration: 4s; }
+  body.mega .key.down { background: var(--mc, #3af) !important; box-shadow: 0 0 30px 8px var(--mc, #3af); }
+  body.mega #piano { pointer-events: none; }
+
   #blackout { position: fixed; inset: 0; z-index: 9; background: #000; opacity: 1; pointer-events: none; transition: opacity .9s; }
   body.ready #blackout { opacity: 0; }
 </style>
@@ -94,6 +119,7 @@
 <div id="veil"></div>
 <canvas id="fx"></canvas>
 <canvas id="ascii"></canvas>
+<canvas id="slash"></canvas>
 
 <a id="back" href="../">&larr; back</a>
 <button id="labelsBtn" type="button">labels</button>
@@ -103,13 +129,17 @@
 
 <video id="vid" playsinline preload="none" style="display:none"></video>
 <button id="tap" type="button">&#9654; play</button>
+<div id="loader"><div class="msg">tuning the piano <span id="pct">0%</span></div><div class="track"><div class="fill"></div></div><button id="enter" type="button">play</button></div>
 <div id="blackout"></div>
 
 <script>
 /* The answer is NOT in this file (the repo is public).
-   The reward is encrypted with a key made from the melody itself, so only playing it
-   unlocks it. Ask Claude to re-lock it if the melody or the video changes. */
-const LOCK = { salt: "6mIl6ptBeoZh48imLtwrpg==", iv: "K85elVEJCDkEQ4j1", ct: "k9vKT7b/VaDrJ8ClUBF6VUh6AMAiKwHE/Aim4ZcNwjEwpizg", n: 12, iter: 200000 };
+   Each reward is encrypted with a key made from its melody, so only playing it
+   unlocks it. Ask Claude to re-lock if a melody, file or timing changes. */
+const LOCKS = [
+  { salt: "6mIl6ptBeoZh48imLtwrpg==", iv: "K85elVEJCDkEQ4j1", ct: "k9vKT7b/VaDrJ8ClUBF6VUh6AMAiKwHE/Aim4ZcNwjEwpizg", n: 12, iter: 200000 },   // Bad Apple!!
+  { salt: "AAjn4ph7AxTV+MTlR+Cr9w==", iv: "c0iQtQ5TD+FBgZZu", ct: "uvwaLWIisoQ69Hf89eaqVHnjYfNmx5ps1wUbg+M4jO0mPc3c/jpNS9N5Ch11iEMgx+Tpb7lTl/vjnvt+s3/J5qkiWnmKKe2egPBeRv2RJSSGG4H99QoznPrv1q8KuM4oj/zKGqvYYge0eAlFW/8fZKV+H3+TOvdOE5KtdyvS4+GbjcO0kcYUrmbCD0LIALA53IJfe71834efLefLeIwU9nGSlZttuSYI1sSFdOq4hiMG", n: 7, iter: 200000 },   // Megalovania
+];
 const TRAIL_MAX = 32;
 
 const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -139,19 +169,33 @@ function audio() {
     const wet = ctx.createGain(); wet.gain.value = .22;
     out.connect(comp); out.connect(verb); verb.connect(wet); wet.connect(comp);
     comp.connect(ctx.destination);
-    loadAll();
   }
-  if (ctx.state === "suspended") ctx.resume();
+  if (entered && ctx.state === "suspended") ctx.resume();
   return ctx;
 }
 function load(s) {
   if (!loading[s]) loading[s] = fetch(fileOf(s)).then(r => r.arrayBuffer())
-    .then(a => new Promise((ok, no) => ctx.decodeAudioData(a, ok, no))).then(b => buffers[s] = b).catch(() => {});
+    .then(a => new Promise((ok, no) => ctx.decodeAudioData(a, ok, no))).then(b => buffers[s] = b).catch(() => {}).then(progress);
   return loading[s];
 }
+let entered = false, loadedCount = 0;
 function loadAll() {   // middle of the keyboard first
-  [...SAMPLE_AT].sort((a, b) => Math.abs(a - 64) - Math.abs(b - 64)).reduce((p, s) => p.then(() => load(s)), Promise.resolve());
+  [...SAMPLE_AT].sort((a, b) => Math.abs(a - 64) - Math.abs(b - 64)).forEach(load);
 }
+function progress() {
+  loadedCount++;
+  const f = loadedCount / SAMPLE_AT.length;
+  document.querySelector("#loader .fill").style.width = f * 100 + "%";
+  document.getElementById("pct").textContent = Math.round(f * 100) + "%";
+  if (loadedCount === SAMPLE_AT.length) document.getElementById("loader").classList.add("done");
+}
+// the context can be made and the samples decoded before any click; it only starts making sound on "play"
+audio(); loadAll();
+document.getElementById("enter").onclick = () => {
+  ctx.resume();
+  entered = true;
+  document.body.classList.add("entered");
+};
 const nearest = m => SAMPLE_AT.reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a);
 const voices = new Map();
 function noteOn(m) {
@@ -248,7 +292,7 @@ piano.addEventListener("pointercancel", up);
 
 let shift = 0;
 addEventListener("keydown", e => {
-  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || won) return;
+  if (!entered || e.repeat || e.metaKey || e.ctrlKey || e.altKey || won) return;
   const k = e.key.toLowerCase();
   if (k === "z") { shift = Math.max(-36, shift - 12); return; }
   if (k === "x") { shift = Math.min(36, shift + 12); return; }
@@ -324,21 +368,24 @@ function steps() {            // any key, any octave, repeats count once
   trail.forEach(n => { const v = NAMES.indexOf(n.replace(/-?\d+$/, "")); if (pc[pc.length - 1] !== v) pc.push(v); });
   const st = [];
   for (let i = 1; i < pc.length; i++) st.push((pc[i] - pc[i - 1] + 12) % 12);
-  return st.slice(-LOCK.n);
+  return st;
 }
 async function tryUnlock() {
-  const st = steps();
-  if (won || st.length < LOCK.n || !window.crypto?.subtle) return;
-  const pw = st.join(",");
-  if (tried.has(pw)) return;
-  tried.add(pw);
-  try {
-    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
-    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(LOCK.salt), iterations: LOCK.iter, hash: "SHA-256" },
-      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-    const res = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(LOCK.iv) }, key, b64(LOCK.ct));
-    reward(JSON.parse(new TextDecoder().decode(res)));
-  } catch (e) { /* not it */ }
+  if (won || !window.crypto?.subtle) return;
+  const all = steps();
+  for (const L of LOCKS) {
+    if (all.length < L.n || won) continue;
+    const pw = L.n + ":" + all.slice(-L.n).join(",");
+    if (tried.has(pw)) continue;
+    tried.add(pw);
+    try {
+      const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw.split(":")[1]), "PBKDF2", false, ["deriveKey"]);
+      const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(L.salt), iterations: L.iter, hash: "SHA-256" },
+        base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      const res = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(L.iv) }, key, b64(L.ct));
+      reward(JSON.parse(new TextDecoder().decode(res)));
+    } catch (e) { /* not it */ }
+  }
 }
 document.addEventListener("note", () => { queue = queue.then(tryUnlock); });
 
@@ -353,6 +400,7 @@ const CELL = 11, CH = CELL * 1.25;
 let cols = 0, rows = 0, box = null;
 
 function reward(r) {
+  if (r.type === "mega") return mega(r);
   if (won) return;
   won = true;
   Object.keys(keyEl).forEach(m => release(+m));
@@ -421,6 +469,73 @@ function draw() {
     });
   }
   requestAnimationFrame(draw);
+}
+
+/* ---------- Megalovania: the room goes dark, the riff plays itself on the keys,
+   and blue/orange slashes cut across the screen on the beat while everything shakes ---------- */
+const sl = document.getElementById("slash"), sg = sl.getContext("2d");
+let song = null, slashes = [], shake = 0, last16 = -1;
+function mega(r) {
+  if (won) return;
+  won = true;
+  Object.keys(keyEl).forEach(m => release(+m));
+  if (out) out.gain.setTargetAtTime(0, ctx.currentTime, .3);
+  song = new Audio(r.f);
+  song.onplaying = () => {
+    document.body.classList.remove("tap");
+    if (document.body.classList.contains("mega")) return;
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    sl.width = innerWidth * dpr; sl.height = innerHeight * dpr; sg.setTransform(dpr, 0, 0, dpr, 0, 0);
+    document.body.classList.add("mega");
+    requestAnimationFrame(t => megaFrame(r));
+  };
+  song.onended = megaEnd;
+  song.onerror = () => { document.body.classList.remove("tap"); megaEnd(); };   // file missing: give the piano back
+  song.play().catch(() => { if (song.error) return; document.body.classList.add("tap"); document.getElementById("tap").onclick = () => { document.body.classList.remove("tap"); song.play(); }; });
+}
+function megaFrame(r) {
+  if (!document.body.classList.contains("mega")) return;
+  const t = song.currentTime - (r.offset || 0);
+  const i16 = Math.floor(t * r.bpm / 60 * 4);
+  if (t >= 0 && i16 !== last16) {
+    last16 = i16;
+    const pos = i16 % 16, bar = Math.floor(i16 / 16) % r.roots.length;
+    Object.values(keyEl).forEach(k => k.classList.remove("down"));
+    const n = r.riff[pos];
+    if (n !== undefined) {
+      const m = n === 0 ? r.roots[bar] : n;
+      const col = bar % 2 ? "#ff9a1f" : "#2fb8ff";
+      [m, m - 12, m + 12].forEach(x => { if (keyEl[x]) { keyEl[x].style.setProperty("--mc", col); keyEl[x].classList.add("down"); } });
+      if (keyEl[m]) burst(m);
+    }
+    if (pos % 4 === 0) {                                  // every beat: a slash across the screen
+      const y = Math.random() * innerHeight * .7, a = (Math.random() - .5) * .9;
+      slashes.push({ y, a, life: 1, col: bar % 2 ? "255,154,31" : "47,184,255", w: pos === 0 ? 26 : 10 });
+      shake = pos === 0 ? 14 : 6;
+    }
+  }
+  shake *= .86;
+  const sx = (Math.random() - .5) * shake, sy = (Math.random() - .5) * shake;
+  document.body.style.transform = shake > .5 ? `translate(${sx}px, ${sy}px)` : "";
+  sg.clearRect(0, 0, innerWidth, innerHeight);
+  slashes = slashes.filter(s => (s.life -= .035) > 0);
+  slashes.forEach(s => {
+    sg.save(); sg.translate(innerWidth / 2, s.y); sg.rotate(s.a);
+    const L = innerWidth * 1.6, grow = Math.min(1, (1 - s.life) * 5);
+    sg.fillStyle = `rgba(${s.col},${s.life})`; sg.shadowColor = `rgb(${s.col})`; sg.shadowBlur = 30;
+    sg.fillRect(-L / 2, -s.w * s.life / 2, L * grow, s.w * s.life);
+    sg.fillStyle = `rgba(255,255,255,${s.life})`; sg.fillRect(-L / 2, -s.w * s.life / 6, L * grow, s.w * s.life / 3);
+    sg.restore();
+  });
+  requestAnimationFrame(() => megaFrame(r));
+}
+function megaEnd() {
+  document.body.classList.remove("mega");
+  document.body.style.transform = "";
+  sg.clearRect(0, 0, innerWidth, innerHeight);
+  Object.values(keyEl).forEach(k => k.classList.remove("down"));
+  slashes = []; last16 = -1;
+  setTimeout(() => { won = false; tried.clear(); trail.length = 0; if (out) out.gain.setTargetAtTime(.9, ctx.currentTime, .3); }, 1500);
 }
 
 // matches the homepage: come back zoomed into the screen
