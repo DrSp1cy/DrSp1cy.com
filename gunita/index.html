@@ -108,6 +108,16 @@
   body.mega #flow { animation-duration: 4s; }
   body.mega .key.down { background: var(--mc, #3af) !important; box-shadow: 0 0 30px 8px var(--mc, #3af); }
   body.mega #piano { pointer-events: none; }
+  body.mega #loader, body.mega #labelsBtn, body.mega #credit { opacity: 0; pointer-events: none; }
+  #hud { position: fixed; z-index: 5; display: none; color: #fff; font: 12px ui-monospace, Menlo, monospace; letter-spacing: .1em; }
+  #hud.fight { display: block; }
+  #hud .bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.15); overflow: hidden; }
+  #hud .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff2e88, #ffb02e); transition: width .2s; }
+  #hud .info { display: flex; justify-content: space-between; margin-top: 6px; opacity: .85; }
+  #hud.end { left: 0 !important; top: 0 !important; width: 100% !important; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: rgba(0,0,0,.55); }
+  #hud .big { font: 28px system-ui, sans-serif; letter-spacing: .15em; }
+  #hud .small { opacity: .7; }
+  #hud button { background: none; border: 1px solid rgba(255,255,255,.5); color: #fff; border-radius: 999px; padding: 8px 22px; font: 13px system-ui, sans-serif; letter-spacing: .2em; cursor: pointer; }
 
   #blackout { position: fixed; inset: 0; z-index: 9; background: #000; opacity: 1; pointer-events: none; transition: opacity .9s; }
   body.ready #blackout { opacity: 0; }
@@ -120,6 +130,7 @@
 <canvas id="fx"></canvas>
 <canvas id="ascii"></canvas>
 <canvas id="slash"></canvas>
+<div id="hud"></div>
 
 <a id="back" href="../">&larr; back</a>
 <button id="labelsBtn" type="button">labels</button>
@@ -471,71 +482,216 @@ function draw() {
   requestAnimationFrame(draw);
 }
 
-/* ---------- Megalovania: the room goes dark, the riff plays itself on the keys,
-   and blue/orange slashes cut across the screen on the beat while everything shakes ---------- */
+/* ---------- Megalovania: a boss fight ----------
+   The room goes dark and an original boss, the Grand (a piano with a grin full of keys),
+   attacks in time with the song. Steer the heart with arrows / WASD or by dragging, and
+   survive until the timer runs out. The riff still plays itself on the real keyboard. */
 const sl = document.getElementById("slash"), sg = sl.getContext("2d");
-let song = null, slashes = [], shake = 0, last16 = -1;
+const hud = document.getElementById("hud");
+const SURVIVE = 96;                 // seconds to win (48 bars at 120 BPM)
+const MAXHP = 20;
+let song = null, R = null, last16 = -1, shake = 0;
+let F = null;                       // fight state
+const held2 = new Set();
+let drag = null;
+
 function mega(r) {
   if (won) return;
-  won = true;
+  won = true; R = r;
   Object.keys(keyEl).forEach(m => release(+m));
   if (out) out.gain.setTargetAtTime(0, ctx.currentTime, .3);
   song = new Audio(r.f);
-  song.onplaying = () => {
-    document.body.classList.remove("tap");
-    if (document.body.classList.contains("mega")) return;
-    const dpr = Math.min(2, devicePixelRatio || 1);
-    sl.width = innerWidth * dpr; sl.height = innerHeight * dpr; sg.setTransform(dpr, 0, 0, dpr, 0, 0);
-    document.body.classList.add("mega");
-    requestAnimationFrame(t => megaFrame(r));
-  };
-  song.onended = megaEnd;
-  song.onerror = () => { document.body.classList.remove("tap"); megaEnd(); };   // file missing: give the piano back
+  song.onplaying = () => { document.body.classList.remove("tap"); if (!F || F.over) startFight(); };
+  song.onended = () => { if (F && !F.over) endFight(true); };
+  song.onerror = () => { document.body.classList.remove("tap"); quitFight(); };   // file missing: give the piano back
   song.play().catch(() => { if (song.error) return; document.body.classList.add("tap"); document.getElementById("tap").onclick = () => { document.body.classList.remove("tap"); song.play(); }; });
 }
-function megaFrame(r) {
-  if (!document.body.classList.contains("mega")) return;
-  const t = song.currentTime - (r.offset || 0);
-  const i16 = Math.floor(t * r.bpm / 60 * 4);
-  if (t >= 0 && i16 !== last16) {
-    last16 = i16;
-    const pos = i16 % 16, bar = Math.floor(i16 / 16) % r.roots.length;
-    Object.values(keyEl).forEach(k => k.classList.remove("down"));
-    const n = r.riff[pos];
-    if (n !== undefined) {
-      const m = n === 0 ? r.roots[bar] : n;
-      const col = bar % 2 ? "#ff9a1f" : "#2fb8ff";
-      [m, m - 12, m + 12].forEach(x => { if (keyEl[x]) { keyEl[x].style.setProperty("--mc", col); keyEl[x].classList.add("down"); } });
-      if (keyEl[m]) burst(m);
-    }
-    if (pos % 4 === 0) {                                  // every beat: a slash across the screen
-      const y = Math.random() * innerHeight * .7, a = (Math.random() - .5) * .9;
-      slashes.push({ y, a, life: 1, col: bar % 2 ? "255,154,31" : "47,184,255", w: pos === 0 ? 26 : 10 });
-      shake = pos === 0 ? 14 : 6;
-    }
-  }
-  shake *= .86;
-  const sx = (Math.random() - .5) * shake, sy = (Math.random() - .5) * shake;
-  document.body.style.transform = shake > .5 ? `translate(${sx}px, ${sy}px)` : "";
-  sg.clearRect(0, 0, innerWidth, innerHeight);
-  slashes = slashes.filter(s => (s.life -= .035) > 0);
-  slashes.forEach(s => {
-    sg.save(); sg.translate(innerWidth / 2, s.y); sg.rotate(s.a);
-    const L = innerWidth * 1.6, grow = Math.min(1, (1 - s.life) * 5);
-    sg.fillStyle = `rgba(${s.col},${s.life})`; sg.shadowColor = `rgb(${s.col})`; sg.shadowBlur = 30;
-    sg.fillRect(-L / 2, -s.w * s.life / 2, L * grow, s.w * s.life);
-    sg.fillStyle = `rgba(255,255,255,${s.life})`; sg.fillRect(-L / 2, -s.w * s.life / 6, L * grow, s.w * s.life / 3);
-    sg.restore();
-  });
-  requestAnimationFrame(() => megaFrame(r));
+
+function arenaRect() {
+  const top = piano.getBoundingClientRect().top;
+  const w = Math.min(560, innerWidth * .9), h = Math.min(300, top * .42);
+  return { x: (innerWidth - w) / 2, y: top - h - Math.max(28, top * .08), w, h };
 }
-function megaEnd() {
+function startFight() {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  sl.width = innerWidth * dpr; sl.height = innerHeight * dpr; sg.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const A = arenaRect();
+  F = { A, hx: A.x + A.w / 2, hy: A.y + A.h / 2, hp: MAXHP, inv: 0, bullets: [], warns: [], over: false, boss: 0, t0: performance.now() };
+  last16 = -1;
+  document.body.classList.add("mega");
+  hud.className = "fight";
+  hud.innerHTML = `<div class="bar"><i></i></div><div class="info"><span id="hpT"></span><span id="timeT"></span></div>`;
+  requestAnimationFrame(fightFrame);
+}
+function quitFight() {
   document.body.classList.remove("mega");
   document.body.style.transform = "";
+  hud.className = ""; hud.innerHTML = "";
   sg.clearRect(0, 0, innerWidth, innerHeight);
   Object.values(keyEl).forEach(k => k.classList.remove("down"));
-  slashes = []; last16 = -1;
-  setTimeout(() => { won = false; tried.clear(); trail.length = 0; if (out) out.gain.setTargetAtTime(.9, ctx.currentTime, .3); }, 1500);
+  F = null; last16 = -1;
+  if (song) { song.pause(); song = null; }
+  setTimeout(() => { won = false; tried.clear(); trail.length = 0; if (out) out.gain.setTargetAtTime(.9, ctx.currentTime, .3); }, 800);
+}
+function endFight(win) {
+  F.over = true; F.win = win;
+  song.volume = win ? 1 : .25;
+  if (!win) { song.pause(); }
+  hud.className = "fight end";
+  hud.innerHTML = win
+    ? `<div class="big">the Grand falls silent</div><div class="small">you survived.</div><button id="hudBack">back to the piano</button>`
+    : `<div class="big">you got played</div><div class="small">survived ${Math.floor(song.currentTime)}s of ${SURVIVE}s</div><button id="hudRetry">again</button><button id="hudBack">back to the piano</button>`;
+  document.getElementById("hudBack").onclick = quitFight;
+  const rt = document.getElementById("hudRetry");
+  if (rt) rt.onclick = () => { song.currentTime = 0; song.volume = 1; song.play(); startFight(); };
+}
+
+// controls
+addEventListener("keydown", e => {
+  if (!F || F.over) return;
+  const k = e.key.toLowerCase();
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(k)) { held2.add(k); e.preventDefault(); }
+});
+addEventListener("keyup", e => held2.delete(e.key.toLowerCase()));
+addEventListener("pointerdown", e => { if (F && !F.over && !e.target.closest("button")) drag = { x: e.clientX, y: e.clientY, hx: F.hx, hy: F.hy }; });
+addEventListener("pointermove", e => { if (drag && F) { F.hx = drag.hx + (e.clientX - drag.x) * 1.3; F.hy = drag.hy + (e.clientY - drag.y) * 1.3; } });
+addEventListener("pointerup", () => drag = null);
+
+// attacks, all original: falling notes, sliding key walls, column beams, and slashes
+const ATTACKS = ["notes", "walls", "beams", "slash", "notes+beams", "walls+notes", "slash+beams", "chaos"];
+function spawn(pos, bar, t) {
+  const A = F.A, phase = ATTACKS[Math.floor(bar / 4) % ATTACKS.length], hard = Math.min(1, t / SURVIVE);
+  const has = n => phase.includes(n) || phase === "chaos";
+  if (has("notes") && pos % (hard > .5 ? 1 : 2) === 0) {
+    F.bullets.push({ k: "note", x: A.x + Math.random() * A.w, y: A.y - 10, vx: (Math.random() - .5) * 1.2, vy: 2.2 + hard * 2.2, r: 7, ch: "♪♫♩♬"[pos % 4] });
+  }
+  if (has("walls") && pos % 8 === 0) {
+    const gap = 46 - hard * 14, gy = A.y + 20 + Math.random() * (A.h - 40 - gap), fromLeft = (bar + pos / 8) % 2 === 0;
+    [[A.y, gy - A.y], [gy + gap, A.y + A.h - gy - gap]].forEach(([y, h]) =>
+      F.bullets.push({ k: "wall", x: fromLeft ? A.x - 26 : A.x + A.w, y, w: 22, h, vx: (fromLeft ? 1 : -1) * (3 + hard * 2.5) }));
+  }
+  if (has("beams") && pos % 4 === 0) {
+    const x = Math.max(A.x + 15, Math.min(A.x + A.w - 15, F.hx + (Math.random() - .5) * 72));
+    F.warns.push({ k: "beam", x, w: 34, life: 30, hit: 18 });
+  }
+  if (has("slash") && pos % 8 === 4) {
+    const y = F.hy + (Math.random() - .5) * 60, a = (Math.random() - .5) * .8;
+    F.warns.push({ k: "slash", y, a, life: 32, hit: 14 });
+  }
+}
+function hurt(n) {
+  if (F.inv > 0 || F.over) return;
+  F.hp = Math.max(0, F.hp - n); F.inv = 50; shake = 12;
+  if (F.hp === 0) endFight(false);
+}
+function heart(x, y, s, col) {
+  sg.save(); sg.translate(x, y); sg.scale(s / 16, s / 16);
+  sg.beginPath(); sg.moveTo(0, 6);
+  sg.bezierCurveTo(-10, -1, -8, -10, 0, -5); sg.bezierCurveTo(8, -10, 10, -1, 0, 6);
+  sg.fillStyle = col; sg.shadowColor = col; sg.shadowBlur = 18; sg.fill(); sg.restore();
+}
+function drawBoss(A, t) {
+  // the Grand: a black piano body whose lid is a jaw full of keys
+  const cx = A.x + A.w / 2, w = Math.min(260, A.w * .55), h = w * .42, y = A.y - h - 34 + Math.sin(t * Math.PI * 2) * 4;
+  const open = 6 + Math.abs(Math.sin(t * Math.PI * 4)) * 14 * (F.over && F.win ? 0 : 1);
+  sg.save();
+  sg.fillStyle = "#0d0a14"; sg.strokeStyle = "rgba(255,255,255,.35)"; sg.lineWidth = 2;
+  sg.beginPath(); sg.roundRect(cx - w / 2, y, w, h, 18); sg.fill(); sg.stroke();
+  // eyes
+  const eyeY = y + h * .32;
+  [-1, 1].forEach(d => { sg.fillStyle = "#fff"; sg.beginPath(); sg.ellipse(cx + d * w * .2, eyeY, 9, 6, 0, 0, 7); sg.fill();
+    sg.fillStyle = "#ff2e88"; sg.beginPath(); sg.arc(cx + d * w * .2 + (F.hx - cx) * .01, eyeY + (F.hy - eyeY) * .01, 3.2, 0, 7); sg.fill(); });
+  // jaw of keys
+  const mw = w * .7, mx = cx - mw / 2, my = y + h * .58, n = 12;
+  for (let i = 0; i < n; i++) {
+    sg.fillStyle = "#f4f1fb"; sg.fillRect(mx + i * mw / n + 1, my, mw / n - 2, 10);
+    sg.fillRect(mx + i * mw / n + 1, my + 10 + open, mw / n - 2, 10);
+    if ([1, 2, 4, 5, 6, 8, 9, 11].includes(i)) { sg.fillStyle = "#111"; sg.fillRect(mx + i * mw / n - mw / n * .3, my, mw / n * .6, 6); }
+  }
+  sg.restore();
+}
+function fightFrame(now) {
+  if (!F) return;
+  const A = F.A, t = song.currentTime - (R.offset || 0);
+  const i16 = Math.floor(t * R.bpm / 60 * 4);
+  if (!F.over && t >= 0 && i16 !== last16) {
+    last16 = i16;
+    const pos = i16 % 16, bar = Math.floor(i16 / 16);
+    // the riff plays itself on the keyboard
+    Object.values(keyEl).forEach(k => k.classList.remove("down"));
+    const n = R.riff[pos];
+    if (n !== undefined) {
+      const m = n === 0 ? R.roots[bar % R.roots.length] : n, col = bar % 2 ? "#ff9a1f" : "#2fb8ff";
+      [m, m - 12, m + 12].forEach(x => { if (keyEl[x]) { keyEl[x].style.setProperty("--mc", col); keyEl[x].classList.add("down"); } });
+    }
+    if (bar >= 1) spawn(pos, bar - 1, t);       // one bar to get your bearings
+    if (pos === 0) shake = Math.max(shake, 5);
+  }
+  if (!F.over && t >= SURVIVE) endFight(true);
+
+  // move the heart
+  if (!F.over) {
+    const sp = 3.6;
+    if (held2.has("arrowleft") || held2.has("a")) F.hx -= sp;
+    if (held2.has("arrowright") || held2.has("d")) F.hx += sp;
+    if (held2.has("arrowup") || held2.has("w")) F.hy -= sp;
+    if (held2.has("arrowdown") || held2.has("s")) F.hy += sp;
+    F.hx = Math.max(A.x + 9, Math.min(A.x + A.w - 9, F.hx));
+    F.hy = Math.max(A.y + 9, Math.min(A.y + A.h - 9, F.hy));
+  }
+  if (F.inv > 0) F.inv--;
+
+  shake *= .85;
+  document.body.style.transform = shake > .5 ? `translate(${(Math.random() - .5) * shake}px, ${(Math.random() - .5) * shake}px)` : "";
+  sg.clearRect(0, 0, innerWidth, innerHeight);
+  drawBoss(A, t * R.bpm / 60 / 4);
+  // arena
+  sg.save();
+  sg.strokeStyle = "rgba(255,255,255,.85)"; sg.lineWidth = 3; sg.shadowColor = "#7af"; sg.shadowBlur = 16;
+  sg.beginPath(); sg.roundRect(A.x, A.y, A.w, A.h, 10); sg.stroke();
+  sg.clip();
+  // warnings → hits
+  F.warns = F.warns.filter(w => {
+    w.life--;
+    const live = w.life <= w.hit && w.life > 0, a = live ? 1 : .25 + .2 * Math.sin(w.life);
+    sg.fillStyle = live ? "rgba(255,255,255,.95)" : `rgba(255,154,31,${a * .5})`;
+    sg.shadowColor = live ? "#2fb8ff" : "#ff9a1f"; sg.shadowBlur = live ? 24 : 6;
+    if (w.k === "beam") {
+      const ww = live ? w.w : w.w * .35;
+      sg.fillRect(w.x - ww / 2, A.y, ww, A.h);
+      if (live && Math.abs(F.hx - w.x) < w.w / 2 + 5) hurt(3);
+    } else {
+      sg.save(); sg.translate(A.x + A.w / 2, w.y); sg.rotate(w.a);
+      const hh = live ? 16 : 4; sg.fillRect(-A.w, -hh / 2, A.w * 2, hh); sg.restore();
+      if (live) { const dx = F.hx - (A.x + A.w / 2), dy = F.hy - w.y; if (Math.abs(-Math.sin(w.a) * dx + Math.cos(w.a) * dy) < 12) hurt(3); }
+    }
+    return w.life > 0;
+  });
+  sg.shadowBlur = 10;
+  F.bullets = F.bullets.filter(b => {
+    b.x += b.vx || 0; b.y += b.vy || 0;
+    if (b.k === "note") {
+      sg.fillStyle = "#e9e3ff"; sg.shadowColor = "#b48cff"; sg.font = "18px system-ui"; sg.textAlign = "center"; sg.textBaseline = "middle";
+      sg.fillText(b.ch, b.x, b.y);
+      if (Math.hypot(F.hx - b.x, F.hy - b.y) < b.r + 6) { hurt(2); return false; }
+      return b.y < A.y + A.h + 20;
+    }
+    sg.fillStyle = "#f4f1fb"; sg.shadowColor = "#fff";
+    sg.fillRect(b.x, b.y, b.w, b.h);
+    sg.fillStyle = "#111"; sg.fillRect(b.x + b.w * .2, b.y, b.w * .6, Math.min(b.h, 14));
+    if (F.hx + 6 > b.x && F.hx - 6 < b.x + b.w && F.hy + 6 > b.y && F.hy - 6 < b.y + b.h) hurt(2);
+    return b.x > A.x - 40 && b.x < A.x + A.w + 40;
+  });
+  sg.restore();
+  // the heart
+  if (!F.over || !F.win) if (F.inv % 8 < 5) heart(F.hx, F.hy, 18, F.hp > 0 ? "#ff2e88" : "#555");
+  // hud
+  const hpT = document.getElementById("hpT"), timeT = document.getElementById("timeT"), bar = hud.querySelector(".bar i");
+  if (hpT) hpT.textContent = `HP ${F.hp} / ${MAXHP}`;
+  if (timeT) timeT.textContent = `${Math.max(0, Math.ceil(SURVIVE - t))}s`;
+  if (bar) bar.style.width = (F.hp / MAXHP * 100) + "%";
+  if (hud.className === "fight") { hud.style.left = A.x + "px"; hud.style.top = A.y + A.h + 10 + "px"; hud.style.width = A.w + "px"; }
+  requestAnimationFrame(fightFrame);
 }
 
 // matches the homepage: come back zoomed into the screen
