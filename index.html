@@ -584,6 +584,12 @@
       <rect x="6" y="11" width="4.5" height="21" fill="#2a3336"/><rect x="29.5" y="11" width="4.5" height="21" fill="#2a3336"/>
       <path d="M10.5 11v21M29.5 11v21" stroke="#c9a227" stroke-width="1.3" stroke-dasharray="2 2"/>
     </symbol>
+    <symbol id="i-piano" viewBox="0 0 40 40">
+      <rect x="3" y="9" width="34" height="23" rx="1.5" fill="#f4efe4" stroke="#6b6253"/>
+      <path d="M9.8 9v23M16.6 9v23M23.4 9v23M30.2 9v23" stroke="#9a9182" stroke-width="1"/>
+      <rect x="7.5" y="9" width="4.6" height="13" fill="#111"/><rect x="14.3" y="9" width="4.6" height="13" fill="#111"/>
+      <rect x="27.9" y="9" width="4.6" height="13" fill="#111"/>
+    </symbol>
     <symbol id="i-folder" viewBox="0 0 40 40">
       <path d="M3 9 h12 l3 4 h19 v21 h-34z" fill="#d9ad3f"/>
       <path d="M3 15 h34 v19 h-34z" fill="#f6d77a" stroke="#c99a2e"/>
@@ -706,6 +712,7 @@
             <div class="icons">
               <div class="icon" data-open="playtime"><div class="ico"><svg viewBox="0 0 40 40"><use href="#i-play"/></svg></div><span>Playtime</span></div>
               <div class="icon" data-open="denial"><div class="ico"><svg viewBox="0 0 40 40"><use href="#i-denial"/></svg></div><span>denial</span></div>
+              <div class="icon" data-open="gunita"><div class="ico"><svg viewBox="0 0 40 40"><use href="#i-piano"/></svg></div><span>gunita</span></div>
               <div class="icon" data-open="docs"><div class="ico"><svg viewBox="0 0 40 40"><use href="#i-folder"/></svg></div><span>Documents</span></div>
               <div class="icon" data-open="bin"><div class="ico"><svg viewBox="0 0 40 40"><use href="#i-bin"/></svg></div><span>Recycle Bin</span></div>
             </div>
@@ -715,6 +722,7 @@
               <div class="sm-body">
                 <div class="smi" data-open="playtime"><svg viewBox="0 0 40 40"><use href="#i-play"/></svg>Playtime</div>
                 <div class="smi" data-open="denial"><svg viewBox="0 0 40 40"><use href="#i-denial"/></svg>denial</div>
+                <div class="smi" data-open="gunita"><svg viewBox="0 0 40 40"><use href="#i-piano"/></svg>gunita</div>
                 <div class="sm-sep"></div>
                 <div class="smi" data-open="docs"><svg viewBox="0 0 40 40"><use href="#i-folder"/></svg>Documents</div>
                 <div class="smi" data-open="bin"><svg viewBox="0 0 40 40"><use href="#i-bin"/></svg>Recycle Bin</div>
@@ -1150,6 +1158,7 @@ const OS = (() => {
     audio.tap();
     if (id === "playtime") { hooks.launch("playtime/"); return; }
     if (id === "denial") { hooks.launch("denial/"); return; }
+    if (id === "gunita") { hooks.launch("gunita/"); return; }
     if (id === "bin") openWin("bin", "Recycle Bin", "#i-bin", `<div></div>`, 300, 180, "1 object(s)");
     if (id === "docs") openWin("docs", "Documents", "#i-folder",
       `<div class="folder"><div class="icon" data-open="note"><div class="ico"><svg viewBox="0 0 40 40"><use href="#i-txt"/></svg></div><span>dont_open.txt</span></div></div>`,
