@@ -145,6 +145,32 @@
   body.portal { cursor: crosshair; }
   @media (pointer: coarse) { #portalHelp { font-size: 0; } #portalHelp button { font-size: 12px; } }
 
+  /* ---------- falling blocks ---------- */
+  #blocks { position: fixed; inset: 0; z-index: 5; pointer-events: none; width: 100%; height: 100%; }
+  #blocksHelp { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 6; display: none; align-items: center; gap: 10px;
+    padding: 6px 8px 6px 16px; border-radius: 999px; background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.2); font-size: 12px; color: rgba(255,255,255,.8); white-space: nowrap; }
+  #blocksHelp button { background: none; border: 1px solid rgba(255,255,255,.4); color: #fff; border-radius: 999px; padding: 3px 12px; font: inherit; cursor: pointer; }
+  body.blocks #blocksHelp { display: flex; }
+  body.blocks #veil { opacity: .5; }
+
+  /* ---------- rickroll ---------- */
+  body.rick #flow, body.rick #piano, body.rick #fx { animation: spin 2.4s cubic-bezier(.5,0,.5,1) forwards; }
+  body.rick #flow { animation: spin 2.4s cubic-bezier(.5,0,.5,1) forwards, hue .6s linear infinite; }
+  @keyframes spin { to { transform: rotate(720deg) scale(.2); opacity: 0; } }
+
+  /* ---------- coins ---------- */
+  #coinBox { position: fixed; top: 14px; left: 50%; transform: translateX(-50%) scale(.9); z-index: 6; display: flex; align-items: center; gap: 8px;
+    padding: 6px 16px; border-radius: 999px; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.25);
+    font: 600 18px ui-monospace, Menlo, monospace; color: #fff; opacity: 0; transition: opacity .4s, transform .4s; pointer-events: none; }
+  #coinBox.on { opacity: 1; transform: translateX(-50%) scale(1); }
+  #coinBox.pop { animation: pop .25s; }
+  .coinIco, .coin { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6b0, #ffd21f 45%, #c98a00 80%); box-shadow: 0 0 10px #ffd21f; }
+  .coinIco { width: 16px; height: 16px; }
+  .coin { position: fixed; z-index: 6; width: 28px; height: 28px; pointer-events: none; animation: coinUp .9s ease-out forwards; }
+  .coin::after { content: ""; position: absolute; left: 44%; top: 22%; width: 12%; height: 56%; border-radius: 3px; background: #b07800; }
+  @keyframes coinUp { 0% { transform: translateY(0) scaleX(1); } 25% { transform: translateY(-60px) scaleX(.2); } 50% { transform: translateY(-95px) scaleX(1); }
+    75% { transform: translateY(-110px) scaleX(.2); opacity: 1; } 100% { transform: translateY(-80px) scaleX(1); opacity: 0; } }
+
   #blackout { position: fixed; inset: 0; z-index: 9; background: #000; opacity: 1; pointer-events: none; transition: opacity .9s; }
   body.ready #blackout { opacity: 0; }
 </style>
@@ -159,6 +185,9 @@
 <div id="hud"></div>
 <canvas id="gems"></canvas>
 <canvas id="portals"></canvas>
+<canvas id="blocks"></canvas>
+<div id="blocksHelp"><span id="blocksInfo">score 0</span> &middot; &larr; &rarr; move &middot; &uarr; rotate &middot; &darr; drop &middot; space slam <button id="blocksDone" type="button">done</button></div>
+<div id="coinBox"><span class="coinIco"></span><span id="coinCount">0</span></div>
 <div id="portalHelp">click: cyan portal &middot; right-click: magenta portal &middot; drag and fling the crate <button id="portalDone" type="button">done</button></div>
 <div id="gemBox"><span class="gemIco"></span><span id="gemCount">0</span></div>
 
@@ -178,10 +207,13 @@
    Each reward is encrypted with a key made from its melody, so only playing it
    unlocks it. Ask Claude to re-lock if a melody, file or timing changes. */
 const LOCKS = [
-  { salt: "6mIl6ptBeoZh48imLtwrpg==", iv: "K85elVEJCDkEQ4j1", ct: "k9vKT7b/VaDrJ8ClUBF6VUh6AMAiKwHE/Aim4ZcNwjEwpizg", n: 12, iter: 200000 },   // Bad Apple!!
-  { salt: "AAjn4ph7AxTV+MTlR+Cr9w==", iv: "c0iQtQ5TD+FBgZZu", ct: "uvwaLWIisoQ69Hf89eaqVHnjYfNmx5ps1wUbg+M4jO0mPc3c/jpNS9N5Ch11iEMgx+Tpb7lTl/vjnvt+s3/J5qkiWnmKKe2egPBeRv2RJSSGG4H99QoznPrv1q8KuM4oj/zKGqvYYge0eAlFW/8fZKV+H3+TOvdOE5KtdyvS4+GbjcO0kcYUrmbCD0LIALA53IJfe71834efLefLeIwU9nGSlZttuSYI1sSFdOq4hiMG", n: 7, iter: 200000 },   // Megalovania
-  { salt: "ui5m7Zb3Jj+YI3siavrpbg==", iv: "h5QCMw4sIl3dYARe", ct: "wsAYTIUgZ4HVjmFsrZqPuG9kOe4Zd4Q2LxpnHVNnkQ==", n: 5, iter: 200000 },   // Zelda's Lullaby
-  { salt: "ps+im8cvCk4rEAgxz7UZ9w==", iv: "rEyuUipGn6e4suQo", ct: "p3J2jZK7D+HBZR8AaDgs7PXD6hSMp3n5vkVz165axQq4", n: 11, iter: 200000 },   // Still Alive
+  { h: "76", salt: "6mIl6ptBeoZh48imLtwrpg==", iv: "K85elVEJCDkEQ4j1", ct: "k9vKT7b/VaDrJ8ClUBF6VUh6AMAiKwHE/Aim4ZcNwjEwpizg", n: 12, iter: 200000 },   // Bad Apple!!
+  { h: "76", salt: "AAjn4ph7AxTV+MTlR+Cr9w==", iv: "c0iQtQ5TD+FBgZZu", ct: "uvwaLWIisoQ69Hf89eaqVHnjYfNmx5ps1wUbg+M4jO0mPc3c/jpNS9N5Ch11iEMgx+Tpb7lTl/vjnvt+s3/J5qkiWnmKKe2egPBeRv2RJSSGG4H99QoznPrv1q8KuM4oj/zKGqvYYge0eAlFW/8fZKV+H3+TOvdOE5KtdyvS4+GbjcO0kcYUrmbCD0LIALA53IJfe71834efLefLeIwU9nGSlZttuSYI1sSFdOq4hiMG", n: 7, iter: 200000 },   // Megalovania
+  { h: "fa", salt: "ui5m7Zb3Jj+YI3siavrpbg==", iv: "h5QCMw4sIl3dYARe", ct: "wsAYTIUgZ4HVjmFsrZqPuG9kOe4Zd4Q2LxpnHVNnkQ==", n: 5, iter: 200000 },   // Zelda's Lullaby
+  { h: "32", salt: "ps+im8cvCk4rEAgxz7UZ9w==", iv: "rEyuUipGn6e4suQo", ct: "p3J2jZK7D+HBZR8AaDgs7PXD6hSMp3n5vkVz165axQq4", n: 11, iter: 200000 },   // Still Alive
+  { h: "58", salt: "1rdmLLrYckdCF+WtEqAGBA==", iv: "gTKbc+2aUJmuACMV", ct: "xACKF1b6Kwko8kak5SwtAdw3iJ7EtVyoCw8W6b7KQ87h", n: 11, iter: 200000 },   // Tetris theme (Korobeiniki)
+  { h: "61", salt: "lFbOuC0bwRW4n4Nz1kIGGA==", iv: "jUT7kDVwHSeRiQD6", ct: "+hWMAct04R7QSu1TvFmxIMtiSZ4h0cepBPV5Mh4v6o18GgzWpmlg8oj2av4/meqZMAvKJYJi/o3DNwD9ul0Y/oBFQM8ACdfyXJj556Bl/6dsbQk=", n: 11, iter: 200000 },   // Never Gonna Give You Up
+  { h: "12", salt: "v0h9e3oMS9uGo6bKXNJJSw==", iv: "06cDcKGQG5hSFVGO", ct: "saNf4bZflntbrdoni6Y4xyjobRFhOYEagYdYGwCjndw=", n: 5, iter: 200000 },   // 1-up riff
 ];
 const TRAIL_MAX = 32;
 
@@ -419,8 +451,11 @@ async function tryUnlock() {
   for (const L of LOCKS) {
     if (all.length < L.n || won) continue;
     const pw = L.n + ":" + all.slice(-L.n).join(",");
-    if (tried.has(pw)) continue;
-    tried.add(pw);
+    if (tried.has(L.salt + pw)) continue;
+    tried.add(L.salt + pw);
+    // cheap pre-check (one byte of a hash) so the slow key derivation only runs on likely matches
+    const hh = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(L.salt + "|" + pw.split(":")[1])))[0];
+    if (hh.toString(16).padStart(2, "0") !== L.h) continue;
     try {
       const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw.split(":")[1]), "PBKDF2", false, ["deriveKey"]);
       const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(L.salt), iterations: L.iter, hash: "SHA-256" },
@@ -446,6 +481,9 @@ function reward(r) {
   if (r.type === "mega") return mega(r);
   if (r.type === "gems") return gemRain();
   if (r.type === "portal") return portalToy();
+  if (r.type === "blocks") return blocksGame();
+  if (r.type === "rick") return rickroll(r);
+  if (r.type === "coins") return coinMode();
   if (won) return;
   won = true;
   Object.keys(keyEl).forEach(m => release(+m));
@@ -963,6 +1001,139 @@ function portalFrame() {
   drawCube(c);
   requestAnimationFrame(portalFrame);
 }
+
+/* ---------- Tetris theme: a falling-blocks game above the keys ----------
+   ← → move, ↑ rotate, ↓ soft drop, space hard drop. Clearing rows plays chords. Esc quits. */
+const bc = document.getElementById("blocks"), bx = bc.getContext("2d");
+const SHAPES = [
+  [[1, 1, 1, 1]], [[1, 1], [1, 1]], [[0, 1, 0], [1, 1, 1]], [[1, 0, 0], [1, 1, 1]], [[0, 0, 1], [1, 1, 1]], [[1, 1, 0], [0, 1, 1]], [[0, 1, 1], [1, 1, 0]]
+];
+const BCOL = ["#27e6ff", "#ffd21f", "#c45bff", "#3b6bff", "#ff9a1f", "#3dff7a", "#ff3d5a"];
+let B = null;
+function blocksGame() {
+  if (B) return;
+  won = true;
+  Object.keys(keyEl).forEach(m => release(+m));
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  bc.width = innerWidth * dpr; bc.height = innerHeight * dpr; bx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  B = { grid: Array.from({ length: 20 }, () => Array(10).fill(-1)), score: 0, lines: 0, over: false, t: performance.now(), drop: 700 };
+  newPiece();
+  document.body.classList.add("blocks");
+  document.getElementById("blocksInfo").textContent = "score 0";
+  requestAnimationFrame(blocksFrame);
+}
+function newPiece() {
+  const k = Math.floor(Math.random() * SHAPES.length);
+  B.p = { k, s: SHAPES[k].map(r => r.slice()), x: 3, y: 0 };
+  if (hits(B.p.s, B.p.x, B.p.y)) { B.over = true; document.getElementById("blocksInfo").textContent = `game over · score ${B.score} · Esc to leave`; }
+}
+function hits(s, x, y) {
+  return s.some((r, j) => r.some((v, i) => v && (x + i < 0 || x + i > 9 || y + j > 19 || (y + j >= 0 && B.grid[y + j][x + i] >= 0))));
+}
+function lock() {
+  B.p.s.forEach((r, j) => r.forEach((v, i) => { if (v && B.p.y + j >= 0) B.grid[B.p.y + j][B.p.x + i] = B.p.k; }));
+  let cleared = 0;
+  B.grid = B.grid.filter(r => { if (r.every(v => v >= 0)) { cleared++; return false; } return true; });
+  while (B.grid.length < 20) B.grid.unshift(Array(10).fill(-1));
+  if (cleared) {
+    B.lines += cleared; B.score += [0, 100, 300, 500, 800][cleared];
+    B.drop = Math.max(120, 700 - B.lines * 25);
+    [[60, 64, 67], [62, 65, 69], [64, 67, 71], [65, 69, 72]][cleared - 1].forEach((m, i) => setTimeout(() => chime(m, .4), i * 40));
+    energy = 1;
+    document.getElementById("blocksInfo").textContent = `score ${B.score}`;
+  } else chime(48 + B.p.k, .15);
+  newPiece();
+}
+function rotate(s) { return s[0].map((_, i) => s.map(r => r[i]).reverse()); }
+function blocksQuit() {
+  if (!B) return;
+  B = null; document.body.classList.remove("blocks");
+  bx.clearRect(0, 0, innerWidth, innerHeight);
+  setTimeout(() => { won = false; tried.clear(); trail.length = 0; }, 300);
+}
+document.getElementById("blocksDone").onclick = blocksQuit;
+addEventListener("keydown", e => {
+  if (!B) return;
+  const k = e.key;
+  if (k === "Escape") { blocksQuit(); return; }
+  if (B.over) return;
+  const p = B.p;
+  if (k === "ArrowLeft" && !hits(p.s, p.x - 1, p.y)) p.x--;
+  else if (k === "ArrowRight" && !hits(p.s, p.x + 1, p.y)) p.x++;
+  else if (k === "ArrowUp") { const r = rotate(p.s); for (const dx of [0, -1, 1, -2, 2]) if (!hits(r, p.x + dx, p.y)) { p.s = r; p.x += dx; break; } }
+  else if (k === "ArrowDown") { if (!hits(p.s, p.x, p.y + 1)) p.y++; else lock(); B.t = performance.now(); }
+  else if (k === " ") { while (!hits(p.s, p.x, p.y + 1)) p.y++; lock(); B.t = performance.now(); }
+  else return;
+  e.preventDefault();
+}, true);
+// touch: tap left/right third to move, middle to rotate, swipe down to drop
+let bTouch = null;
+addEventListener("pointerdown", e => { if (B && e.pointerType !== "mouse" && !e.target.closest("button, a")) bTouch = [e.clientX, e.clientY]; });
+addEventListener("pointerup", e => {
+  if (!B || !bTouch || B.over) return;
+  const dy = e.clientY - bTouch[1], p = B.p; bTouch = null;
+  if (dy > 60) { while (!hits(p.s, p.x, p.y + 1)) p.y++; lock(); return; }
+  const third = e.clientX / innerWidth;
+  if (third < .33 && !hits(p.s, p.x - 1, p.y)) p.x--;
+  else if (third > .66 && !hits(p.s, p.x + 1, p.y)) p.x++;
+  else { const r = rotate(p.s); if (!hits(r, p.x, p.y)) p.s = r; }
+});
+function blocksFrame(now) {
+  if (!B) return;
+  if (!B.over && now - B.t > B.drop) {
+    B.t = now;
+    if (!hits(B.p.s, B.p.x, B.p.y + 1)) B.p.y++; else lock();
+  }
+  const top = piano.getBoundingClientRect().top - 14;
+  const cell = Math.floor(Math.min((top - 60) / 20, innerWidth * .9 / 10));
+  const W = cell * 10, H = cell * 20, ox = (innerWidth - W) / 2, oy = top - H;
+  bx.clearRect(0, 0, innerWidth, innerHeight);
+  bx.fillStyle = "rgba(5,3,12,.78)"; bx.fillRect(ox - 4, oy - 4, W + 8, H + 8);
+  bx.strokeStyle = "rgba(255,255,255,.35)"; bx.lineWidth = 2; bx.strokeRect(ox - 4, oy - 4, W + 8, H + 8);
+  const sq = (x, y, k, a) => {
+    bx.globalAlpha = a; bx.fillStyle = BCOL[k]; bx.shadowColor = BCOL[k]; bx.shadowBlur = 10;
+    bx.fillRect(ox + x * cell + 1, oy + y * cell + 1, cell - 2, cell - 2);
+    bx.shadowBlur = 0; bx.fillStyle = "rgba(255,255,255,.35)"; bx.fillRect(ox + x * cell + 3, oy + y * cell + 3, cell - 6, cell / 4);
+    bx.globalAlpha = 1;
+  };
+  B.grid.forEach((r, y) => r.forEach((k, x) => { if (k >= 0) sq(x, y, k, 1); }));
+  if (!B.over) {
+    let gy = B.p.y; while (!hits(B.p.s, B.p.x, gy + 1)) gy++;
+    B.p.s.forEach((r, j) => r.forEach((v, i) => { if (v) { sq(B.p.x + i, gy + j, B.p.k, .18); if (B.p.y + j >= 0) sq(B.p.x + i, B.p.y + j, B.p.k, 1); } }));
+  }
+  requestAnimationFrame(blocksFrame);
+}
+
+/* ---------- Never Gonna Give You Up: the page spins, sparkles, then really rickrolls you ---------- */
+function rickroll(r) {
+  if (document.body.classList.contains("rick")) return;
+  won = true;
+  Object.keys(keyEl).forEach(m => release(+m));
+  document.body.classList.add("rick");
+  for (let i = 0; i < 40; i++) setTimeout(() => { const ks = Object.keys(keyEl); burst(+ks[Math.floor(Math.random() * ks.length)]); }, i * 50);
+  [72, 76, 79, 84].forEach((m, i) => setTimeout(() => chime(m, .3), i * 120));
+  setTimeout(() => { location.href = r.url; }, 2600);
+}
+
+/* ---------- 1-up riff: for a while, every note pops a coin ---------- */
+const coinBox = document.getElementById("coinBox"), coinCount = document.getElementById("coinCount");
+let coinsUntil = 0, coins = 0;
+function coinMode() {
+  coinsUntil = performance.now() + 30000;
+  coinBox.classList.add("on");
+  setTimeout(() => { if (performance.now() >= coinsUntil) { coinBox.classList.remove("on"); tried.clear(); } }, 30200);
+}
+document.addEventListener("note", e => {
+  if (performance.now() > coinsUntil) return;
+  const k = keyEl[e.detail.midi]; if (!k) return;
+  const r = k.getBoundingClientRect();
+  const c = document.createElement("div"); c.className = "coin";
+  c.style.left = r.left + r.width / 2 - 14 + "px"; c.style.top = piano.getBoundingClientRect().top - 34 + "px";
+  document.body.appendChild(c); setTimeout(() => c.remove(), 900);
+  coins++; coinCount.textContent = coins;
+  coinBox.classList.remove("pop"); void coinBox.offsetWidth; coinBox.classList.add("pop");
+  bell(93, .07); setTimeout(() => bell(100, .06), 70);
+});
 
 // matches the homepage: come back zoomed into the screen
 document.getElementById("back").addEventListener("click", () => { try { sessionStorage.setItem("ds-return", "1"); } catch (e) {} });
