@@ -136,6 +136,15 @@
   .gemIco { width: 12px; height: 20px; background: linear-gradient(#9dffb8, #1fbf55 55%, #0b7a33);
     clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); filter: drop-shadow(0 0 4px #5dff8a); }
 
+  /* ---------- portals ---------- */
+  #portals { position: fixed; inset: 0; z-index: 5; pointer-events: none; width: 100%; height: 100%; }
+  #portalHelp { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 6; display: none; align-items: center; gap: 12px;
+    padding: 6px 8px 6px 16px; border-radius: 999px; background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.2); font-size: 12px; color: rgba(255,255,255,.8); white-space: nowrap; }
+  #portalHelp button { background: none; border: 1px solid rgba(255,255,255,.4); color: #fff; border-radius: 999px; padding: 3px 12px; font: inherit; cursor: pointer; }
+  body.portal #portalHelp { display: flex; }
+  body.portal { cursor: crosshair; }
+  @media (pointer: coarse) { #portalHelp { font-size: 0; } #portalHelp button { font-size: 12px; } }
+
   #blackout { position: fixed; inset: 0; z-index: 9; background: #000; opacity: 1; pointer-events: none; transition: opacity .9s; }
   body.ready #blackout { opacity: 0; }
 </style>
@@ -149,6 +158,8 @@
 <canvas id="slash"></canvas>
 <div id="hud"></div>
 <canvas id="gems"></canvas>
+<canvas id="portals"></canvas>
+<div id="portalHelp">click: cyan portal &middot; right-click: magenta portal &middot; drag and fling the crate <button id="portalDone" type="button">done</button></div>
 <div id="gemBox"><span class="gemIco"></span><span id="gemCount">0</span></div>
 
 <a id="back" href="../">&larr; back</a>
@@ -170,6 +181,7 @@ const LOCKS = [
   { salt: "6mIl6ptBeoZh48imLtwrpg==", iv: "K85elVEJCDkEQ4j1", ct: "k9vKT7b/VaDrJ8ClUBF6VUh6AMAiKwHE/Aim4ZcNwjEwpizg", n: 12, iter: 200000 },   // Bad Apple!!
   { salt: "AAjn4ph7AxTV+MTlR+Cr9w==", iv: "c0iQtQ5TD+FBgZZu", ct: "uvwaLWIisoQ69Hf89eaqVHnjYfNmx5ps1wUbg+M4jO0mPc3c/jpNS9N5Ch11iEMgx+Tpb7lTl/vjnvt+s3/J5qkiWnmKKe2egPBeRv2RJSSGG4H99QoznPrv1q8KuM4oj/zKGqvYYge0eAlFW/8fZKV+H3+TOvdOE5KtdyvS4+GbjcO0kcYUrmbCD0LIALA53IJfe71834efLefLeIwU9nGSlZttuSYI1sSFdOq4hiMG", n: 7, iter: 200000 },   // Megalovania
   { salt: "ui5m7Zb3Jj+YI3siavrpbg==", iv: "h5QCMw4sIl3dYARe", ct: "wsAYTIUgZ4HVjmFsrZqPuG9kOe4Zd4Q2LxpnHVNnkQ==", n: 5, iter: 200000 },   // Zelda's Lullaby
+  { salt: "ps+im8cvCk4rEAgxz7UZ9w==", iv: "rEyuUipGn6e4suQo", ct: "p3J2jZK7D+HBZR8AaDgs7PXD6hSMp3n5vkVz165axQq4", n: 11, iter: 200000 },   // Still Alive
 ];
 const TRAIL_MAX = 32;
 
@@ -433,6 +445,7 @@ let cols = 0, rows = 0, box = null;
 function reward(r) {
   if (r.type === "mega") return mega(r);
   if (r.type === "gems") return gemRain();
+  if (r.type === "portal") return portalToy();
   if (won) return;
   won = true;
   Object.keys(keyEl).forEach(m => release(+m));
@@ -824,6 +837,132 @@ addEventListener("pointerdown", e => {
     }
   }
 });
+
+/* ---------- Still Alive: portals and a cube ----------
+   Click to put the cyan portal on the nearest screen edge, right-click (or every other tap on
+   touch) for the magenta one. A crate drops in; drag and fling it. Whatever goes into one
+   portal comes out of the other at the same speed. Escape or "done" ends it. */
+const pc = document.getElementById("portals"), px2 = pc.getContext("2d");
+let PT = null;                       // portal toy state
+function fitPortals() {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  pc.width = innerWidth * dpr; pc.height = innerHeight * dpr; px2.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function portalToy() {
+  if (PT) return;
+  fitPortals();
+  PT = { cube: { x: innerWidth / 2, y: -60, vx: 0, vy: 0, a: 0, va: 0, s: 54 }, P: [null, null], next: 0, drag: null, cool: 0, t: 0 };
+  document.body.classList.add("portal");
+  [76, 79, 83, 88].forEach((m, i) => setTimeout(() => bell(m, .08), i * 110));
+  requestAnimationFrame(portalFrame);
+}
+function portalEnd() {
+  if (!PT) return;
+  PT = null;
+  document.body.classList.remove("portal");
+  px2.clearRect(0, 0, innerWidth, innerHeight);
+  tried.clear();
+}
+document.getElementById("portalDone").onclick = portalEnd;
+addEventListener("keydown", e => { if (PT && e.key === "Escape") portalEnd(); });
+
+const floorY = () => piano.getBoundingClientRect().top;
+const PLEN = 120;
+// snap a click to the nearest edge: 0 left, 1 right, 2 top, 3 floor
+function snap(x, y) {
+  const F = floorY(), d = [x, innerWidth - x, y, F - y], side = d.indexOf(Math.min(...d));
+  const along = side < 2 ? Math.max(PLEN / 2, Math.min(F - PLEN / 2, y)) : Math.max(PLEN / 2, Math.min(innerWidth - PLEN / 2, x));
+  return { side, along };
+}
+function pGeom(p) {   // centre and outward normal (pointing into the room)
+  const F = floorY();
+  return [[0, p.along, 1, 0], [innerWidth, p.along, -1, 0], [p.along, 0, 0, 1], [p.along, F, 0, -1]][p.side];
+}
+addEventListener("contextmenu", e => { if (PT) e.preventDefault(); });
+addEventListener("pointerdown", e => {
+  if (!PT || e.target.closest(".key, button, a")) return;
+  const c = PT.cube;
+  if (Math.hypot(e.clientX - c.x, e.clientY - c.y) < c.s * .8) {
+    PT.drag = { id: e.pointerId, ox: c.x - e.clientX, oy: c.y - e.clientY, hist: [[e.clientX, e.clientY, performance.now()]] };
+    return;
+  }
+  const which = e.button === 2 ? 1 : e.pointerType === "mouse" ? 0 : (PT.next++ % 2);
+  PT.P[which] = snap(e.clientX, e.clientY);
+  bell(which ? 79 : 86, .06);
+});
+addEventListener("pointermove", e => {
+  if (!PT || !PT.drag) return;
+  const c = PT.cube, d = PT.drag;
+  c.x = e.clientX + d.ox; c.y = e.clientY + d.oy; c.vx = c.vy = 0;
+  d.hist.push([e.clientX, e.clientY, performance.now()]); if (d.hist.length > 6) d.hist.shift();
+});
+addEventListener("pointerup", () => {
+  if (!PT || !PT.drag) return;
+  const now = performance.now(), all = PT.drag.hist, h = all.filter(q => now - q[2] < 120).length > 1 ? all.filter(q => now - q[2] < 120) : all.slice(-2);
+  const a = h[0], b = h[h.length - 1], dt = Math.max(16, b[2] - a[2]);
+  PT.cube.vx = Math.max(-40, Math.min(40, (b[0] - a[0]) / dt * 16)); PT.cube.vy = Math.max(-40, Math.min(40, (b[1] - a[1]) / dt * 16));
+  PT.cube.va = PT.cube.vx * .01;
+  PT.drag = null;
+});
+
+function drawPortal(p, col, t) {
+  const [x, y, nx, ny] = pGeom(p);
+  px2.save(); px2.translate(x, y); px2.rotate(Math.atan2(ny, nx));
+  const g = px2.createRadialGradient(0, 0, 2, 0, 0, PLEN / 2);
+  g.addColorStop(0, "rgba(0,0,0,.9)"); g.addColorStop(.6, col + "55"); g.addColorStop(1, col + "00");
+  px2.fillStyle = g; px2.beginPath(); px2.ellipse(6, 0, 16, PLEN / 2, 0, 0, 7); px2.fill();
+  px2.strokeStyle = col; px2.lineWidth = 4 + Math.sin(t * 6) * 1.2; px2.shadowColor = col; px2.shadowBlur = 24;
+  px2.beginPath(); px2.ellipse(4, 0, 9, PLEN / 2, 0, 0, 7); px2.stroke();
+  px2.restore();
+}
+function drawCube(c) {
+  px2.save(); px2.translate(c.x, c.y); px2.rotate(c.a);
+  const s = c.s, h = s / 2;
+  px2.shadowColor = "#7af"; px2.shadowBlur = 12;
+  px2.fillStyle = "#c9ccd6"; px2.fillRect(-h, -h, s, s);
+  px2.shadowBlur = 0;
+  px2.fillStyle = "#8e93a3"; px2.fillRect(-h + 8, -h + 8, s - 16, s - 16);
+  px2.fillStyle = "#3a3f52"; px2.fillRect(-h + 14, -h + 14, s - 28, s - 28);
+  px2.fillStyle = "#e9ecf5"; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => px2.fillRect(a * h - (a > 0 ? 12 : 0), b * h - (b > 0 ? 12 : 0), 12, 12));
+  px2.strokeStyle = "#7af"; px2.lineWidth = 2; px2.strokeRect(-h + 14, -h + 14, s - 28, s - 28);
+  px2.restore();
+}
+function portalFrame() {
+  if (!PT) return;
+  PT.t += 1 / 60;
+  const c = PT.cube, F = floorY(), h = c.s / 2;
+  if (!PT.drag) {
+    c.vy += .45; c.x += c.vx; c.y += c.vy; c.a += c.va;
+    c.vx *= .995; c.va *= .98;
+    if (PT.cool > 0) PT.cool--;
+    // portals first: crossing an edge inside a portal sends you out of the other one
+    const [A, B] = PT.P;
+    if (A && B && PT.cool === 0) {
+      for (const [inn, outp] of [[A, B], [B, A]]) {
+        const [x, y, nx, ny] = pGeom(inn);
+        const dist = (c.x - x) * nx + (c.y - y) * ny, along = Math.abs(nx ? c.y - y : c.x - x);
+        if (dist < h + 2 && along < PLEN / 2 - 8) {
+          const [ox, oy, mx, my] = pGeom(outp), sp = Math.max(6, Math.hypot(c.vx, c.vy));
+          c.x = ox + mx * (h + 4); c.y = oy + my * (h + 4);
+          c.vx = mx * sp + (my ? (Math.random() - .5) : 0); c.vy = my * sp + (mx ? -1 : 0);
+          c.va += (Math.random() - .5) * .2;
+          PT.cool = 12; bell(91, .05); energy = Math.min(1, energy + .3);
+          break;
+        }
+      }
+    }
+    // walls
+    if (c.y > F - h) { c.y = F - h; c.vy *= -.35; c.vx *= .85; c.va *= .6; if (Math.abs(c.vy) < 1) { c.vy = 0; c.a *= .8; } }
+    if (c.y < h) { c.y = h; c.vy = Math.abs(c.vy) * .4; }
+    if (c.x < h) { c.x = h; c.vx = Math.abs(c.vx) * .5; }
+    if (c.x > innerWidth - h) { c.x = innerWidth - h; c.vx = -Math.abs(c.vx) * .5; }
+  }
+  px2.clearRect(0, 0, innerWidth, innerHeight);
+  if (PT.P[0]) drawPortal(PT.P[0], "#27e6ff", PT.t);
+  if (PT.P[1]) drawPortal(PT.P[1], "#ff3df2", PT.t);
+  drawCube(c);
+  requestAnimationFrame(portalFrame);
+}
 
 // matches the homepage: come back zoomed into the screen
 document.getElementById("back").addEventListener("click", () => { try { sessionStorage.setItem("ds-return", "1"); } catch (e) {} });
