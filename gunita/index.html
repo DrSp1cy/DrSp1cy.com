@@ -115,6 +115,12 @@
   #hud .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff2e88, #ffb02e); transition: width .2s; }
   #hud .info { display: flex; justify-content: space-between; margin-top: 6px; opacity: .85; }
   #hud.end { left: 0 !important; top: 0 !important; width: 100% !important; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: rgba(0,0,0,.55); }
+  #hud.talk { display: block; pointer-events: auto; cursor: pointer; }
+  #hud .box { position: relative; min-height: 120px; padding: 22px 26px; border: 4px solid #fff; background: #000;
+    font: 22px/1.5 "Comic Sans MS", "Comic Sans", "Chalkboard SE", "Comic Neue", cursive; letter-spacing: .02em; color: #fff; }
+  #hud .caret { position: absolute; right: 14px; bottom: 8px; font-style: normal; font-size: 12px; opacity: 0; }
+  #hud.wait .caret { animation: blink .8s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 1; } }
   #hud .big { font: 28px system-ui, sans-serif; letter-spacing: .15em; }
   #hud .small { opacity: .7; }
   #hud button { background: none; border: 1px solid rgba(255,255,255,.5); color: #fff; border-radius: 999px; padding: 8px 22px; font: 13px system-ui, sans-serif; letter-spacing: .2em; cursor: pointer; }
@@ -482,10 +488,11 @@ function draw() {
   requestAnimationFrame(draw);
 }
 
-/* ---------- Megalovania: a boss fight ----------
-   The room goes dark and an original boss, the Grand (a piano with a grin full of keys),
-   attacks in time with the song. Steer the heart with arrows / WASD or by dragging, and
-   survive until the timer runs out. The riff still plays itself on the real keyboard. */
+/* ---------- Megalovania: a fight ----------
+   The room goes dark, a text box types out a warning, then the song starts and attacks
+   come out of nowhere in time with it. Steer the heart with arrows / WASD or by dragging,
+   and survive until the timer runs out. The riff still plays itself on the real keyboard. */
+const LINES = ["you shouldn't have played that.", "now dance."];   // Jojo: change the words here
 const sl = document.getElementById("slash"), sg = sl.getContext("2d");
 const hud = document.getElementById("hud");
 const SURVIVE = 96;                 // seconds to win (48 bars at 120 BPM)
@@ -504,13 +511,48 @@ function mega(r) {
   song.onplaying = () => { document.body.classList.remove("tap"); if (!F || F.over) startFight(); };
   song.onended = () => { if (F && !F.over) endFight(true); };
   song.onerror = () => { document.body.classList.remove("tap"); quitFight(); };   // file missing: give the piano back
-  song.play().catch(() => { if (song.error) return; document.body.classList.add("tap"); document.getElementById("tap").onclick = () => { document.body.classList.remove("tap"); song.play(); }; });
+  song.preload = "auto";
+  document.body.classList.add("mega");
+  talk(LINES, () => song.play().catch(() => { if (song.error) return; document.body.classList.add("tap"); document.getElementById("tap").onclick = () => { document.body.classList.remove("tap"); song.play(); }; }));
+}
+
+// the text box: types each line with a little voice blip; click / Enter / Z / space to skip or go on
+function blip() {
+  if (!ctx) return;
+  const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = "square"; o.frequency.value = 150 + Math.random() * 20;
+  g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.001, t + .05);
+  o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + .06);
+}
+function talk(lines, done) {
+  const A = arenaRect();
+  hud.className = "talk";
+  Object.assign(hud.style, { left: A.x + "px", top: A.y + A.h / 2 - 60 + "px", width: A.w + "px" });
+  hud.innerHTML = `<div class="box"><span id="say"></span><i class="caret">&#9660;</i></div>`;
+  const say = document.getElementById("say");
+  let li = 0, ci = 0, timer = null, finished = false;
+  const next = () => {
+    if (finished) return;
+    if (ci < lines[li].length) { ci = lines[li].length; say.textContent = lines[li]; hud.classList.add("wait"); return; }
+    li++; ci = 0; hud.classList.remove("wait");
+    if (li >= lines.length) { finished = true; clearInterval(timer); removeEventListener("keydown", key, true); hud.removeEventListener("click", next); hud.className = ""; hud.innerHTML = ""; done(); return; }
+    say.textContent = "";
+  };
+  const key = e => { if (["Enter", " ", "z", "Z"].includes(e.key)) { e.preventDefault(); e.stopPropagation(); next(); } };
+  addEventListener("keydown", key, true);
+  hud.addEventListener("click", next);
+  timer = setInterval(() => {
+    if (li >= lines.length || ci >= lines[li].length) return;
+    const ch = lines[li][ci++]; say.textContent = lines[li].slice(0, ci);
+    if (ch !== " ") blip();
+    if (ci >= lines[li].length) { hud.classList.add("wait"); setTimeout(() => { if (!finished && ci >= lines[li]?.length) next(); }, 1600); }
+  }, 55);
 }
 
 function arenaRect() {
   const top = piano.getBoundingClientRect().top;
   const w = Math.min(560, innerWidth * .9), h = Math.min(300, top * .42);
-  return { x: (innerWidth - w) / 2, y: top - h - Math.max(28, top * .08), w, h };
+  return { x: (innerWidth - w) / 2, y: (top - h) / 2 + 10, w, h };
 }
 function startFight() {
   const dpr = Math.min(2, devicePixelRatio || 1);
@@ -539,7 +581,7 @@ function endFight(win) {
   if (!win) { song.pause(); }
   hud.className = "fight end";
   hud.innerHTML = win
-    ? `<div class="big">the Grand falls silent</div><div class="small">you survived.</div><button id="hudBack">back to the piano</button>`
+    ? `<div class="big">you survived.</div><div class="small">the music stops chasing you.</div><button id="hudBack">back to the piano</button>`
     : `<div class="big">you got played</div><div class="small">survived ${Math.floor(song.currentTime)}s of ${SURVIVE}s</div><button id="hudRetry">again</button><button id="hudBack">back to the piano</button>`;
   document.getElementById("hudBack").onclick = quitFight;
   const rt = document.getElementById("hudRetry");
@@ -590,26 +632,6 @@ function heart(x, y, s, col) {
   sg.bezierCurveTo(-10, -1, -8, -10, 0, -5); sg.bezierCurveTo(8, -10, 10, -1, 0, 6);
   sg.fillStyle = col; sg.shadowColor = col; sg.shadowBlur = 18; sg.fill(); sg.restore();
 }
-function drawBoss(A, t) {
-  // the Grand: a black piano body whose lid is a jaw full of keys
-  const cx = A.x + A.w / 2, w = Math.min(260, A.w * .55), h = w * .42, y = A.y - h - 34 + Math.sin(t * Math.PI * 2) * 4;
-  const open = 6 + Math.abs(Math.sin(t * Math.PI * 4)) * 14 * (F.over && F.win ? 0 : 1);
-  sg.save();
-  sg.fillStyle = "#0d0a14"; sg.strokeStyle = "rgba(255,255,255,.35)"; sg.lineWidth = 2;
-  sg.beginPath(); sg.roundRect(cx - w / 2, y, w, h, 18); sg.fill(); sg.stroke();
-  // eyes
-  const eyeY = y + h * .32;
-  [-1, 1].forEach(d => { sg.fillStyle = "#fff"; sg.beginPath(); sg.ellipse(cx + d * w * .2, eyeY, 9, 6, 0, 0, 7); sg.fill();
-    sg.fillStyle = "#ff2e88"; sg.beginPath(); sg.arc(cx + d * w * .2 + (F.hx - cx) * .01, eyeY + (F.hy - eyeY) * .01, 3.2, 0, 7); sg.fill(); });
-  // jaw of keys
-  const mw = w * .7, mx = cx - mw / 2, my = y + h * .58, n = 12;
-  for (let i = 0; i < n; i++) {
-    sg.fillStyle = "#f4f1fb"; sg.fillRect(mx + i * mw / n + 1, my, mw / n - 2, 10);
-    sg.fillRect(mx + i * mw / n + 1, my + 10 + open, mw / n - 2, 10);
-    if ([1, 2, 4, 5, 6, 8, 9, 11].includes(i)) { sg.fillStyle = "#111"; sg.fillRect(mx + i * mw / n - mw / n * .3, my, mw / n * .6, 6); }
-  }
-  sg.restore();
-}
 function fightFrame(now) {
   if (!F) return;
   const A = F.A, t = song.currentTime - (R.offset || 0);
@@ -644,7 +666,6 @@ function fightFrame(now) {
   shake *= .85;
   document.body.style.transform = shake > .5 ? `translate(${(Math.random() - .5) * shake}px, ${(Math.random() - .5) * shake}px)` : "";
   sg.clearRect(0, 0, innerWidth, innerHeight);
-  drawBoss(A, t * R.bpm / 60 / 4);
   // arena
   sg.save();
   sg.strokeStyle = "rgba(255,255,255,.85)"; sg.lineWidth = 3; sg.shadowColor = "#7af"; sg.shadowBlur = 16;
