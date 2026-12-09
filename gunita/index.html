@@ -125,6 +125,17 @@
   #hud .small { opacity: .7; }
   #hud button { background: none; border: 1px solid rgba(255,255,255,.5); color: #fff; border-radius: 999px; padding: 8px 22px; font: 13px system-ui, sans-serif; letter-spacing: .2em; cursor: pointer; }
 
+  /* ---------- gem rain ---------- */
+  #gems { position: fixed; inset: 0; z-index: 5; pointer-events: none; width: 100%; height: 100%; }
+  #gemBox { position: fixed; top: 14px; left: 50%; transform: translateX(-50%) scale(.9); z-index: 6; display: flex; align-items: center; gap: 8px;
+    padding: 6px 16px; border-radius: 999px; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.25);
+    font: 600 18px ui-monospace, Menlo, monospace; color: #fff; opacity: 0; transition: opacity .4s, transform .4s; pointer-events: none; }
+  #gemBox.on { opacity: 1; transform: translateX(-50%) scale(1); }
+  #gemBox.pop { animation: pop .25s; }
+  @keyframes pop { 50% { transform: translateX(-50%) scale(1.18); } }
+  .gemIco { width: 12px; height: 20px; background: linear-gradient(#9dffb8, #1fbf55 55%, #0b7a33);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); filter: drop-shadow(0 0 4px #5dff8a); }
+
   #blackout { position: fixed; inset: 0; z-index: 9; background: #000; opacity: 1; pointer-events: none; transition: opacity .9s; }
   body.ready #blackout { opacity: 0; }
 </style>
@@ -137,6 +148,8 @@
 <canvas id="ascii"></canvas>
 <canvas id="slash"></canvas>
 <div id="hud"></div>
+<canvas id="gems"></canvas>
+<div id="gemBox"><span class="gemIco"></span><span id="gemCount">0</span></div>
 
 <a id="back" href="../">&larr; back</a>
 <button id="labelsBtn" type="button">labels</button>
@@ -156,6 +169,7 @@
 const LOCKS = [
   { salt: "6mIl6ptBeoZh48imLtwrpg==", iv: "K85elVEJCDkEQ4j1", ct: "k9vKT7b/VaDrJ8ClUBF6VUh6AMAiKwHE/Aim4ZcNwjEwpizg", n: 12, iter: 200000 },   // Bad Apple!!
   { salt: "AAjn4ph7AxTV+MTlR+Cr9w==", iv: "c0iQtQ5TD+FBgZZu", ct: "uvwaLWIisoQ69Hf89eaqVHnjYfNmx5ps1wUbg+M4jO0mPc3c/jpNS9N5Ch11iEMgx+Tpb7lTl/vjnvt+s3/J5qkiWnmKKe2egPBeRv2RJSSGG4H99QoznPrv1q8KuM4oj/zKGqvYYge0eAlFW/8fZKV+H3+TOvdOE5KtdyvS4+GbjcO0kcYUrmbCD0LIALA53IJfe71834efLefLeIwU9nGSlZttuSYI1sSFdOq4hiMG", n: 7, iter: 200000 },   // Megalovania
+  { salt: "ui5m7Zb3Jj+YI3siavrpbg==", iv: "h5QCMw4sIl3dYARe", ct: "wsAYTIUgZ4HVjmFsrZqPuG9kOe4Zd4Q2LxpnHVNnkQ==", n: 5, iter: 200000 },   // Zelda's Lullaby
 ];
 const TRAIL_MAX = 32;
 
@@ -418,6 +432,7 @@ let cols = 0, rows = 0, box = null;
 
 function reward(r) {
   if (r.type === "mega") return mega(r);
+  if (r.type === "gems") return gemRain();
   if (won) return;
   won = true;
   Object.keys(keyEl).forEach(m => release(+m));
@@ -714,6 +729,101 @@ function fightFrame(now) {
   if (hud.className === "fight") { hud.style.left = A.x + "px"; hud.style.top = A.y + A.h + 10 + "px"; hud.style.width = A.w + "px"; }
   requestAnimationFrame(fightFrame);
 }
+
+/* ---------- Zelda's Lullaby: gem rain ----------
+   An original "secret solved" jingle plays and shiny six-sided gems pour down and pile up
+   on the keyboard. Click / tap falling gems to catch them: green 1, blue 5, red 20. */
+const gc = document.getElementById("gems"), gx = gc.getContext("2d");
+const GEMS = [{ c: ["#5dff8a", "#1fbf55", "#0b7a33"], v: 1, w: 70 }, { c: ["#7fd0ff", "#2f8cff", "#1546b8"], v: 5, w: 22 }, { c: ["#ff7a8a", "#ff2e4d", "#a3102a"], v: 20, w: 8 }];
+let gemList = [], raining = false, caught = 0, gemTimer = 0;
+const gemCount = document.getElementById("gemCount");
+function fitGems() {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  gc.width = innerWidth * dpr; gc.height = innerHeight * dpr; gx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+// the "secret solved" jingle: a rising run of bright chords, then a sparkle (original)
+function jingle() {
+  const seq = [[67, 71, 74], [69, 72, 76], [71, 74, 78], [72, 76, 79, 84]];
+  seq.forEach((ch, i) => ch.forEach((m, j) => setTimeout(() => chime(m, i === 3 ? .5 : .35), i * 170 + j * 28)));
+  [88, 91, 95, 96].forEach((m, i) => setTimeout(() => bell(m, .12), 760 + i * 70));
+}
+function chime(m, vol) {           // a piano note that doesn't touch the keyboard state
+  const c = audio(), s = nearest(m); if (!buffers[s]) return;
+  const src = c.createBufferSource(), g = c.createGain();
+  src.buffer = buffers[s]; src.playbackRate.value = Math.pow(2, (m - s) / 12);
+  g.gain.value = vol; src.connect(g); g.connect(c.destination); src.start(); src.stop(c.currentTime + 3);
+}
+function bell(m, vol) {
+  const c = audio(), t = c.currentTime, f = 440 * Math.pow(2, (m - 69) / 12);
+  [[1, 1], [2.76, .4], [5.4, .15]].forEach(([h, a]) => {
+    const o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = f * h; g.gain.setValueAtTime(vol * a, t); g.gain.exponentialRampToValueAtTime(.0001, t + 1.2);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 1.3);
+  });
+}
+function gemRain() {
+  if (raining) return;
+  raining = true; caught = 0; gemList = []; gemTimer = performance.now();
+  fitGems();
+  gemCount.textContent = "0"; gemCount.parentElement.classList.add("on");
+  jingle();
+  energy = 1;
+  requestAnimationFrame(gemFrame);
+}
+function pickType() { const r = Math.random() * 100; return r < GEMS[2].w ? 2 : r < GEMS[2].w + GEMS[1].w ? 1 : 0; }
+function drawGem(g) {
+  const T = GEMS[g.t].c, w = g.s * .55, h = g.s;
+  gx.save(); gx.translate(g.x, g.y); gx.rotate(g.r); gx.globalAlpha = g.a;
+  gx.shadowColor = T[1]; gx.shadowBlur = 14;
+  // long six-sided gem: outline, then lit and shaded facets
+  gx.fillStyle = T[2];
+  gx.beginPath(); gx.moveTo(0, -h / 2); gx.lineTo(w / 2, -h / 4); gx.lineTo(w / 2, h / 4); gx.lineTo(0, h / 2); gx.lineTo(-w / 2, h / 4); gx.lineTo(-w / 2, -h / 4); gx.closePath(); gx.fill();
+  gx.shadowBlur = 0;
+  gx.fillStyle = T[1];
+  gx.beginPath(); gx.moveTo(0, -h / 2); gx.lineTo(w / 2, -h / 4); gx.lineTo(w / 4, -h / 6); gx.lineTo(w / 4, h / 6); gx.lineTo(w / 2, h / 4); gx.lineTo(0, h / 2); gx.closePath(); gx.fill();
+  gx.fillStyle = T[0];
+  gx.fillRect(-w / 4, -h / 6, w / 2, h / 3);
+  gx.beginPath(); gx.moveTo(0, -h / 2); gx.lineTo(w / 4, -h / 6); gx.lineTo(-w / 4, -h / 6); gx.lineTo(-w / 2, -h / 4); gx.closePath(); gx.fill();
+  gx.fillStyle = "rgba(255,255,255,.75)"; gx.fillRect(-w / 4 + 2, -h / 6 + 2, w / 7, h / 6);
+  gx.restore();
+}
+function gemFrame() {
+  if (!raining) return;
+  const el = (performance.now() - gemTimer) / 1000;
+  const floor = piano.getBoundingClientRect().top;
+  if (el < 9 && Math.random() < .35) {
+    const t = pickType();
+    gemList.push({ t, x: Math.random() * innerWidth, y: -30, vx: (Math.random() - .5) * 1.5, vy: 1 + Math.random() * 2, r: (Math.random() - .5), vr: (Math.random() - .5) * .15, s: 26 + Math.random() * 12 + t * 4, a: 1, rest: false });
+  }
+  gx.clearRect(0, 0, innerWidth, innerHeight);
+  gemList.forEach(g => {
+    if (!g.rest) {
+      g.vy += .25; g.x += g.vx; g.y += g.vy; g.r += g.vr;
+      const bottom = floor - g.s * .3 - (g.pile || 0);
+      if (g.y >= bottom) {
+        if (Math.abs(g.vy) > 3) { g.vy *= -.35; g.vr *= .5; g.y = bottom; if (Math.random() < .5) bell(84 + [0, 3, 5, 7, 10, 12][Math.floor(Math.random() * 6)], .04); }
+        else { g.y = bottom; g.rest = true; g.r = (Math.random() - .5) * 1.2; }
+      }
+    }
+    if (el > 14) g.a = Math.max(0, g.a - .02);
+    drawGem(g);
+  });
+  // pile up: resting gems lift later gems a little where they land
+  gemList.forEach(g => { if (!g.rest && !g.pile) { const near = gemList.filter(o => o.rest && Math.abs(o.x - g.x) < 18).length; g.pile = Math.min(60, near * 9); } });
+  if (el > 16) { raining = false; gx.clearRect(0, 0, innerWidth, innerHeight); setTimeout(() => gemCount.parentElement.classList.remove("on"), 2500); tried.clear(); return; }
+  requestAnimationFrame(gemFrame);
+}
+addEventListener("pointerdown", e => {
+  if (!raining || e.target.closest(".key, button, a")) return;
+  for (let i = gemList.length - 1; i >= 0; i--) {
+    const g = gemList[i];
+    if (g.a > .3 && Math.hypot(g.x - e.clientX, g.y - e.clientY) < g.s * .7) {
+      caught += GEMS[g.t].v; gemCount.textContent = caught;
+      gemCount.parentElement.classList.remove("pop"); void gemCount.offsetWidth; gemCount.parentElement.classList.add("pop");
+      bell(88 + g.t * 4, .1); gemList.splice(i, 1); break;
+    }
+  }
+});
 
 // matches the homepage: come back zoomed into the screen
 document.getElementById("back").addEventListener("click", () => { try { sessionStorage.setItem("ds-return", "1"); } catch (e) {} });
