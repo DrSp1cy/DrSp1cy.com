@@ -59,8 +59,8 @@
     display: flex; align-items: center; justify-content: center; }
   .redact::after { content: "REDACTED"; color: #3a3a3a; font-size: 9px; letter-spacing: .4em; }
   .stamp { position: absolute; right: 6px; bottom: 6px; font-size: 10px; font-weight: 700; letter-spacing: .12em; padding: 2px 5px;
-    border: 2px solid currentColor; transform: rotate(-6deg); background: rgba(0,0,0,.75); }
-  .s-CHOSEN { color: #e0353d; } .s-SPARED { color: #6fae6a; } .s-MISSING { color: #c9a227; } .stamp:not([class*=" s-"]) { color: #aaa; }
+    border: 2px solid currentColor; transform: rotate(-6deg); background: rgba(0,0,0,.75); color: #ccc; }
+  .s-CHOSEN { color: #e0353d; } .s-SPARED { color: #6fae6a; } .s-MISSING { color: #c9a227; }
 
   /* dossier */
   #file { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.82); display: none; align-items: center; justify-content: center; padding: 18px; }
@@ -127,7 +127,7 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const img = p => `${API}/img/${encodeURIComponent(p.photo || "placeholder.svg")}?t=${encodeURIComponent(token)}`;
   const status = p => (p.fields && (p.fields.Status || p.fields.status)) || "";
-  const photo = p => `<div class="ph"><img src="${img(p)}" alt="" loading="lazy" draggable="false"><div class="redact" style="top:${Number(p.eyes) || 38}%"></div>${
+  const photo = p => `<div class="ph"><img src="${img(p)}" alt="" loading="lazy" draggable="false" onerror="this.onerror=null;this.src='${img({ photo: "placeholder.svg" })}'"><div class="redact" style="top:${Number(p.eyes) || 38}%"></div>${
     status(p) ? `<span class="stamp s-${esc(status(p)).toUpperCase()}">${esc(status(p))}</span>` : ""}</div>`;
 
   function say(t) { $("msg").textContent = t; }
