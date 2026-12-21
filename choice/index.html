@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ffffff">
 <title>choice</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 28 28%27%3E%3Crect x=%271%27 y=%271%27 width=%2726%27 height=%2726%27 rx=%275%27 fill=%27%231f3a5f%27/%3E%3Crect x=%276%27 y=%2711%27 width=%2716%27 height=%275%27 fill=%27%23fff%27/%3E%3Cpath d=%27M8 21h12%27 stroke=%27%23fff%27 stroke-width=%272%27 opacity=%27.55%27/%3E%3C/svg%3E">
 <style>
   :root { --bg:#f3f5f8; --card:#fff; --ink:#1c2530; --dim:#6a7685; --line:#dfe4ea; --navy:#1f3a5f; --navy2:#2c5282; --red:#c53030; }
   * { box-sizing: border-box; }
@@ -43,7 +44,7 @@
   @keyframes fade { from { opacity: 0; } }
   .top { position: sticky; top: 0; z-index: 10; background: var(--card); border-bottom: 1px solid var(--line); }
   .top .in { max-width: 1280px; margin: 0 auto; padding: 12px clamp(14px, 3vw, 32px); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
-  .top .logo { font-size: 17px; }
+  .top .logo { font-size: 17px; letter-spacing: .02em; }
   .top .dept { color: var(--dim); font-size: 13px; padding-left: 16px; border-left: 1px solid var(--line); }
   .top .grow { flex: 1; }
   .top input { border: 1px solid #cbd3dc; border-radius: 5px; font: inherit; font-size: 14px; padding: 8px 11px; width: min(260px, 100%); outline: none; }
@@ -111,7 +112,7 @@
 
 <section id="db">
   <header class="top"><div class="in">
-    <div class="logo"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="5" fill="#1f3a5f"/><rect x="6" y="11" width="16" height="4" fill="#fff"/><path d="M8 21h12" stroke="#fff" stroke-width="2" opacity=".55"/></svg>CHOICE</div><span class="dept">Personnel Directory</span>
+    <div class="logo"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="5" fill="#1f3a5f"/><rect x="6" y="11" width="16" height="4" fill="#fff"/><path d="M8 21h12" stroke="#fff" stroke-width="2" opacity=".55"/></svg>Subject List</div><span class="dept">Records Division &middot; Internal</span>
     <span class="grow"></span>
     <input id="q" type="search" placeholder="Search people" aria-label="search">
     <button class="out" id="out">Sign out</button>
@@ -177,6 +178,7 @@
       const d = await r.json();
       people = d.people || [];
       document.body.classList.add("in");
+      document.title = "Subject List";
       render();
     } catch (err) { relock("Can't reach the server."); }
   }
@@ -184,6 +186,7 @@
   function relock(t) {
     token = ""; sessionStorage.removeItem(KEY);
     document.body.classList.remove("in");
+    document.title = "choice";
     closeFile(); $("pw").value = ""; say(t || ""); $("pw").focus();
   }
 
