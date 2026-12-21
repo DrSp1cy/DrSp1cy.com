@@ -21,19 +21,12 @@
   /* lock */
   #lock { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 30px 16px;
     background: linear-gradient(180deg, #e9eef4 0%, var(--bg) 60%); }
-  .login { background: var(--card); width: min(400px, 100%); padding: 38px 34px 30px; border-radius: 8px;
+  .login { background: var(--card); width: min(340px, 100%); padding: 22px; border-radius: 8px;
     box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 12px 32px rgba(16,24,40,.08); border-top: 4px solid var(--navy); }
-  .login .logo { font-size: 22px; }
-  .login .sub { color: var(--dim); font-size: 13px; margin: 8px 0 26px; }
-  .login label { display: block; font-size: 12px; font-weight: 600; color: var(--dim); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .06em; }
   .login input { width: 100%; border: 1px solid #cbd3dc; border-radius: 5px; font: inherit; font-size: 15px; padding: 11px 12px; outline: none; background: #fbfcfd; }
   .login input:focus { border-color: var(--navy2); box-shadow: 0 0 0 3px rgba(44,82,130,.15); background: #fff; }
-  .login button { width: 100%; margin-top: 16px; background: var(--navy); color: #fff; border: 0; border-radius: 5px; font: inherit; font-weight: 600; font-size: 15px; padding: 12px; cursor: pointer; }
-  .login button:hover { background: var(--navy2); }
-  .login button:disabled { opacity: .6; cursor: wait; }
-  #msg { min-height: 18px; margin-top: 12px; font-size: 13px; color: var(--red); }
-  .login .fine { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 11px; color: #94a0ad; line-height: 1.5; }
   .shake { animation: shake .4s; }
+  .login.bad input { border-color: var(--red); box-shadow: 0 0 0 3px rgba(197,48,48,.15); }
   @keyframes shake { 20%,60% { transform: translateX(-7px); } 40%,80% { transform: translateX(7px); } }
 
   /* database */
@@ -100,13 +93,9 @@
 
 <section id="lock">
   <form class="login" id="pwf" autocomplete="off">
-    <div class="logo"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="5" fill="#1f3a5f"/><rect x="6" y="11" width="16" height="4" fill="#fff"/><path d="M8 21h12" stroke="#fff" stroke-width="2" opacity=".55"/></svg>CHOICE</div>
-    <div class="sub">Personnel Directory &middot; authorized staff only</div>
-    <label for="pw">Access code</label>
-    <input id="pw" type="password" autofocus>
-    <button id="go" type="submit">Sign in</button>
-    <div id="msg" role="status"></div>
-    <div class="fine">This system is for authorized use only. Activity is monitored and recorded. Unauthorized access attempts will be reviewed.</div>
+    <input id="pw" type="password" aria-label="password" autofocus>
+    <button id="go" type="submit" hidden></button>
+    <div id="msg" role="status" hidden></div>
   </form>
 </section>
 
@@ -150,7 +139,7 @@
   function say(t) { $("msg").textContent = t; }
   function deny(t) {
     say(t);
-    const f = $("pwf"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake");
+    const f = $("pwf"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake", "bad");
     $("pw").select();
   }
 
@@ -211,6 +200,7 @@
   function closeFile() { $("file").classList.remove("on"); cur = -1; }
 
   $("pwf").addEventListener("submit", unlock);
+  $("pw").addEventListener("input", () => $("pwf").classList.remove("bad"));
   $("q").addEventListener("input", render);
   $("out").addEventListener("click", () => relock(""));
   $("grid").addEventListener("click", e => { const c = e.target.closest(".card"); if (c) openFile(+c.dataset.i); });
