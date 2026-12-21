@@ -173,12 +173,12 @@
   async function load() {
     try {
       const r = await fetch(API + "/people", { headers: { Authorization: "Bearer " + token } });
-      if (r.status === 401) return relock("pass expired");
+      if (r.status === 401) return relock("Your session expired. Please sign in again.");
       const d = await r.json();
       people = d.people || [];
       document.body.classList.add("in");
       render();
-    } catch (err) { relock("no signal"); }
+    } catch (err) { relock("Can't reach the server."); }
   }
 
   function relock(t) {
